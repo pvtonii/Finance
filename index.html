@@ -3399,7 +3399,7 @@ html { scroll-behavior: smooth; }
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v190.23</span>
+      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v190.24</span>
       <button class="theme-toggle" id="refresh-btn" aria-label="Refresh app" title="Refresh">
         <svg viewBox="0 0 24 24" fill="none">
           <path d="M21 12a9 9 0 11-3-6.7L21 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -3618,7 +3618,7 @@ html { scroll-behavior: smooth; }
           <p class="conn-footer-text">
             Credentials are stored on your device (localStorage). They aren't sent anywhere except Supabase.
           </p>
-          <div class="app-version">Version 190.23 · Nov 16, 2026</div>
+          <div class="app-version">Version 190.24 · Nov 30, 2026</div>
         </div>
       </div>
     </section>
@@ -4659,25 +4659,18 @@ const Invoice = {
     const closing = Number(card.closing_day);
     const due = Number(card.due_day);
 
-    // 1) Determinar a data de fechamento do ciclo da compra
-    let closingDate = new Date(date.getFullYear(), date.getMonth(), closing);
-    if (date.getDate() > closing) {
+    // 1) Determinar o mês de fechamento do ciclo da compra
+    //    (closing_day 31 = último dia do mês, ex.: Apple Card fecha 30/nov, 28/fev)
+    let cy = date.getFullYear(), cm = date.getMonth();
+    if (date.getDate() > this._clampDay(cy, cm, closing)) {
       // Comprou DEPOIS do fechamento: ciclo é o do mês que vem
-      closingDate.setMonth(closingDate.getMonth() + 1);
+      cm += 1;
     }
 
     // 2) Vencimento = mês seguinte ao fechamento (ou mesmo mês se due > closing)
-    let dueDate;
-    if (due > closing) {
-      // Mesmo ciclo: fecha 25/mai, vence 28/mai
-      dueDate = new Date(closingDate.getFullYear(), closingDate.getMonth(), due);
-    } else {
-      // Mês seguinte: fecha 25/mai, vence 5/jun
-      dueDate = new Date(closingDate.getFullYear(), closingDate.getMonth() + 1, due);
-    }
-
-    // invoice_month = primeiro dia do mês de vencimento
-    return new Date(dueDate.getFullYear(), dueDate.getMonth(), 1);
+    //    Só o mês importa aqui — invoice_month = primeiro dia do mês de vencimento
+    const dueMonthOffset = due > closing ? 0 : 1;
+    return new Date(cy, cm + dueMonthOffset, 1);
   },
 
   /** Retorna invoice_month como string YYYY-MM-01 (formato pra DB) */
@@ -4697,11 +4690,9 @@ const Invoice = {
   nextClosingDate(card, fromDate = new Date()) {
     const closing = Number(card.closing_day);
     const today = new Date(fromDate.getFullYear(), fromDate.getMonth(), fromDate.getDate());
-    let next = new Date(today.getFullYear(), today.getMonth(), closing);
-    if (today.getDate() > closing) {
-      next.setMonth(next.getMonth() + 1);
-    }
-    return next;
+    let y = today.getFullYear(), m = today.getMonth();
+    if (today.getDate() > this._clampDay(y, m, closing)) m += 1;
+    return this._dateClamped(y, m, closing);
   },
 
   /** Próximo vencimento do cartão a partir de hoje */
@@ -4711,9 +4702,9 @@ const Invoice = {
     const closingDate = this.nextClosingDate(card, fromDate);
 
     if (due > closing) {
-      return new Date(closingDate.getFullYear(), closingDate.getMonth(), due);
+      return this._dateClamped(closingDate.getFullYear(), closingDate.getMonth(), due);
     } else {
-      return new Date(closingDate.getFullYear(), closingDate.getMonth() + 1, due);
+      return this._dateClamped(closingDate.getFullYear(), closingDate.getMonth() + 1, due);
     }
   },
 
@@ -4735,12 +4726,12 @@ const Invoice = {
     if (!closing) return null;
 
     const todayClone = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-    const closingThisMonth = new Date(today.getFullYear(), today.getMonth(), closing);
+    const closingThisMonth = this._dateClamped(today.getFullYear(), today.getMonth(), closing);
     const daysSinceClosing = Math.floor((todayClone - closingThisMonth) / (1000 * 60 * 60 * 24));
 
     // 1-day-after-closing grace: treat as if the purchase were made on the closing day itself
     const refDate = daysSinceClosing === 1
-      ? new Date(today.getFullYear(), today.getMonth(), closing)
+      ? closingThisMonth
       : todayClone;
 
     const dueDate = this.nextDueDate(card, refDate);
@@ -4892,7 +4883,7 @@ const Invoice = {
     const closing = Number(card.closing_day);
 
     // Achar o dia de fechamento mais próximo (mês atual da compra)
-    const closingThisMonth = new Date(date.getFullYear(), date.getMonth(), closing);
+    const closingThisMonth = this._dateClamped(date.getFullYear(), date.getMonth(), closing);
 
     // Diferença em dias (positivo = depois do fechamento, negativo = antes)
     const diffMs = date.getTime() - closingThisMonth.getTime();
@@ -4916,7 +4907,7 @@ const Invoice = {
 
     // Se compra ANTES do fechamento → fatura calculada é a "atual" → alternativa = próxima
     // Se compra DEPOIS do fechamento → fatura calculada é a "próxima" → alternativa = anterior
-    if (date.getDate() <= closing) {
+    if (date.getDate() <= this._clampDay(date.getFullYear(), date.getMonth(), closing)) {
       // Antes/no fechamento: alternativa é o mês seguinte da fatura calculada
       return this.addMonths(computed, 1);
     } else {
@@ -4925,7 +4916,30 @@ const Invoice = {
     }
   },
 
+  /**
+   * Fatura que deve receber um refund/crédito no cartão.
+   * Bancos americanos (Apple Card, etc.) abatem o crédito do saldo da fatura
+   * que já fechou e ainda não foi paga. Então: se a fatura anterior à da data
+   * do refund ainda está em aberto, o refund vai pra ela; senão, segue a regra normal.
+   */
+  refundInvoiceMonth(date, card) {
+    const natural = this.computeMonthString(date, card);
+    const prev = this.addMonths(natural, -1);
+    const total = this.getInvoiceTotal(card.id, prev);
+    const paid = this.getInvoicePaid(card.id, prev);
+    return (total > 0 && paid < total - 0.005) ? prev : natural;
+  },
+
   // Helpers internos
+  /** Dia limitado ao tamanho do mês (31 em novembro → 30, em fevereiro → 28/29) */
+  _clampDay(y, m, day) {
+    const last = new Date(y, m + 1, 0).getDate();
+    return Math.min(Number(day), last);
+  },
+  _dateClamped(y, m, day) {
+    const first = new Date(y, m, 1); // normaliza overflow de mês (m = 12 etc.)
+    return new Date(first.getFullYear(), first.getMonth(), this._clampDay(first.getFullYear(), first.getMonth(), day));
+  },
   _parseLocalDate(s) {
     const [y, m, d] = s.split('-').map(Number);
     return new Date(y, m - 1, d);
@@ -7671,7 +7685,7 @@ function openRefundForm(originalTx) {
         created_by: Auth.getSession()?.userId,
       };
       if (originalTx.card_id && source) {
-        data.invoice_month = Invoice.computeMonthString(date, source);
+        data.invoice_month = Invoice.refundInvoiceMonth(date, source);
       }
       await Data.createTransaction(data);
       toast('Refund created ✓');
