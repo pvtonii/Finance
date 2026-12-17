@@ -2633,6 +2633,60 @@ input[type="date"].form-input { -webkit-appearance: none; appearance: none; }
 }
 
 /* Hero card (Today's balance) — full width */
+/* ===== Inbox (alerts captured by Muse, waiting for review) ===== */
+.inbox-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  background: rgba(251,191,36,0.1);
+  border: 1px solid rgba(251,191,36,0.3);
+  border-radius: var(--radius-lg);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-2);
+  text-align: left;
+  color: var(--text-primary);
+}
+.inbox-banner-icon { font-size: 1.25rem; }
+.inbox-banner-text { flex: 1; min-width: 0; }
+.inbox-banner-title { font-size: 0.9375rem; font-weight: 600; color: var(--warning); }
+.inbox-banner-sub { font-size: 0.75rem; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#nav-more-btn { position: relative; }
+.nav-badge {
+  position: absolute;
+  top: 4px;
+  left: calc(50% + 6px);
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--warning);
+  color: #000;
+  font-size: 0.625rem;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+.inbox-item {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  margin-bottom: var(--space-2);
+}
+.inbox-item-top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
+.inbox-item-merchant { font-size: 0.9375rem; font-weight: 600; color: var(--text-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.inbox-item-amount { font-size: 1.0625rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.inbox-item-meta { font-size: 0.75rem; color: var(--text-tertiary); margin-top: 2px; }
+.inbox-item-raw { font-size: 0.75rem; color: var(--text-secondary); background: var(--bg-primary); border-radius: var(--radius-md); padding: var(--space-2) var(--space-3); margin-top: var(--space-2); white-space: pre-wrap; word-break: break-word; max-height: 4.5em; overflow: hidden; }
+.inbox-item-flag { font-size: 0.75rem; color: var(--warning); margin-top: var(--space-2); }
+.inbox-item-actions { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
+.inbox-item-actions .btn { flex: 1; width: auto; }
+.inbox-empty { text-align: center; color: var(--text-tertiary); padding: 48px var(--space-4); font-size: 0.875rem; }
+.inbox-setup { margin-top: var(--space-5); font-size: 0.8125rem; color: var(--text-secondary); }
+.inbox-setup summary { cursor: pointer; color: var(--text-tertiary); padding: var(--space-2) 0; }
+.inbox-setup pre { white-space: pre-wrap; word-break: break-all; background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: var(--space-3); font-size: 0.75rem; margin: var(--space-2) 0; }
+
 .dash-hero {
   background: var(--bg-secondary);
   border: 1px solid var(--border-subtle);
@@ -3399,7 +3453,7 @@ html { scroll-behavior: smooth; }
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v190.24</span>
+      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v191</span>
       <button class="theme-toggle" id="refresh-btn" aria-label="Refresh app" title="Refresh">
         <svg viewBox="0 0 24 24" fill="none">
           <path d="M21 12a9 9 0 11-3-6.7L21 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -3414,6 +3468,8 @@ html { scroll-behavior: smooth; }
 
     <!-- DASHBOARD -->
     <section class="page active" id="page-dashboard">
+      <!-- Pending alerts captured by Muse — only shown when there is something to review -->
+      <div id="dash-inbox-banner"></div>
       <!-- Hero card: Today's balance OR Today's spending (largura completa) -->
       <div class="dash-hero fade-in" id="dash-today">
         <div class="dash-hero-top">
@@ -3618,7 +3674,7 @@ html { scroll-behavior: smooth; }
           <p class="conn-footer-text">
             Credentials are stored on your device (localStorage). They aren't sent anywhere except Supabase.
           </p>
-          <div class="app-version">Version 190.24 · Nov 30, 2026</div>
+          <div class="app-version">Version 191 · Dec 17, 2026</div>
         </div>
       </div>
     </section>
@@ -3655,6 +3711,9 @@ html { scroll-behavior: smooth; }
     </section>
     <section class="page" id="page-insights">
       <div id="insights-page-content"></div>
+    </section>
+    <section class="page" id="page-inbox">
+      <div id="inbox-page-content"></div>
     </section>
   </main>
 </div>
@@ -3694,6 +3753,7 @@ html { scroll-behavior: smooth; }
       <path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
     </svg>
     <span>More</span>
+    <span class="nav-badge" id="nav-inbox-badge" style="display:none;"></span>
   </button>
 </nav>
 
@@ -3724,6 +3784,14 @@ html { scroll-behavior: smooth; }
 <div class="more-overlay" id="more-overlay"></div>
 <div class="more-drawer" id="more-drawer">
   <div class="more-handle"></div>
+  <button class="more-option" data-more-go="inbox">
+    <div class="more-option-icon">🔔</div>
+    <div class="more-option-info">
+      <div class="more-option-title">To review</div>
+      <div class="more-option-sub" id="more-inbox-sub">Purchases captured from email and SMS alerts</div>
+    </div>
+    <svg viewBox="0 0 24 24" fill="none" width="18" height="18"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+  </button>
   <button class="more-option" data-more-go="insights">
     <div class="more-option-icon">📊</div>
     <div class="more-option-info">
@@ -3948,6 +4016,7 @@ function setupRealtime() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'subscriptions' }, handleRemoteChange)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'accounts' },      handleRemoteChange)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'cards' },         handleRemoteChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'inbox' },         handleRemoteChange)
     .subscribe();
 }
 
@@ -3957,6 +4026,7 @@ function handleRemoteChange(payload) {
   if (payload.new?.created_by === myId) return;
 
   const table = payload.table;
+  if (table === 'inbox') { Inbox.applyRemote(payload); return; }
   const evt = payload.eventType; // 'INSERT' | 'UPDATE' | 'DELETE'
 
   function applyChange(arr, newRow, oldRow) {
@@ -4015,6 +4085,7 @@ const State = {
   transactions: [],
   subscriptions: [],
   budgets: [],
+  inbox: [],        // pending purchase alerts captured by Muse (see Inbox)
 };
 
 // ── Category hierarchy helpers ────────────────────────────────────────────────
@@ -4253,6 +4324,7 @@ const Data = {
         transactions: State.transactions,
         subscriptions: State.subscriptions,
         budgets: State.budgets,
+        inbox: State.inbox,
       }));
     } catch (e) { /* storage full — ignore */ }
   },
@@ -4268,6 +4340,7 @@ const Data = {
       State.transactions = c.transactions || [];
       State.subscriptions = c.subscriptions || [];
       State.budgets = c.budgets || [];
+      State.inbox = c.inbox || [];
       return true;
     } catch (e) { return false; }
   },
@@ -4296,6 +4369,7 @@ const Data = {
       State.transactions = txs.data || [];
       State.subscriptions = subs.data || [];
       State.budgets = budgets.data || [];
+      await Inbox.load();
       this.saveCache();
       Status.set('connected', `${State.transactions.length} transactions · ${State.cards.length} cards`);
     } catch (e) {
@@ -5118,6 +5192,7 @@ const PAGE_TITLES = {
   calendar: 'Calendar',
   insights: 'Insights',
   settings: 'Settings',
+  inbox: 'To review',
 };
 
 /* Animated number counter — easeOutExpo */
@@ -5136,7 +5211,7 @@ function animCounter(el, value, prefix = '', suffix = '') {
   requestAnimationFrame(step);
 }
 
-const PAGE_ORDER = ['dashboard','transactions','cards','calendar','settings','insights'];
+const PAGE_ORDER = ['dashboard','transactions','cards','calendar','settings','insights','inbox'];
 let _currentPage = 'dashboard';
 
 function showPage(name) {
@@ -5160,7 +5235,7 @@ function showPage(name) {
   // Update nav active state — settings/insights both light up the "More" button
   document.querySelectorAll('.nav-item').forEach(n => {
     if (n.id === 'nav-more-btn') {
-      n.classList.toggle('active', name === 'settings' || name === 'insights');
+      n.classList.toggle('active', name === 'settings' || name === 'insights' || name === 'inbox');
     } else {
       n.classList.toggle('active', n.dataset.page === name);
     }
@@ -5179,6 +5254,7 @@ function showPage(name) {
   }
   if (name === 'calendar') Calendar.render();
   if (name === 'insights') Insights.render();
+  if (name === 'inbox') Inbox.render();
 }
 
 function resetLoginUI() {
@@ -7547,6 +7623,7 @@ function openTransactionForm(transaction = null) {
           toast('Transaction added');
         }
       }
+      if (!isEdit && t._inboxId) await Inbox.markConfirmed(t._inboxId, savedTxId);
       Modal.close();
       Transactions.render();
       Dashboard.render();
@@ -10059,6 +10136,252 @@ const Cards = {
 };
 
 
+/* ============================================
+ * INBOX — purchase alerts captured by an outside agent (Muse)
+ * Muse calls the "capture" Edge Function (supabase/functions/capture), which
+ * inserts into the inbox table. Here the user reviews each one: Review opens the
+ * normal transaction form prefilled; saving it marks the alert as confirmed.
+ * ============================================ */
+const Inbox = {
+  pending() {
+    return (State.inbox || [])
+      .filter(i => i.status === 'pending')
+      .sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
+  },
+
+  async load() {
+    if (!db) return;
+    try {
+      const { data, error } = await db.from('inbox').select('*')
+        .eq('status', 'pending').order('created_at', { ascending: false });
+      if (!error) State.inbox = data || [];
+    } catch (e) { /* table not created yet — keep going */ }
+  },
+
+  applyRemote(payload) {
+    const n = payload.new, o = payload.old;
+    let list = State.inbox || [];
+    if (payload.eventType === 'DELETE' && o?.id) list = list.filter(i => i.id !== o.id);
+    else if (n?.id) list = [...list.filter(i => i.id !== n.id), n];
+    State.inbox = list.filter(i => i.status === 'pending');
+    Data.saveCache();
+    this.refreshViews();
+  },
+
+  refreshViews() {
+    this.renderBanner();
+    if (document.getElementById('page-inbox')?.classList.contains('active')) this.render();
+  },
+
+  localDate(iso) {
+    const d = iso ? new Date(iso) : new Date();
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  },
+
+  /** Fill in amount / card / merchant from the raw text when Muse didn't send them. */
+  parse(item) {
+    const raw = item.raw_text || '';
+    let amount = item.amount != null ? Number(item.amount) : null;
+    if (amount == null) {
+      const m = raw.match(/(?:US\$|R\$|\$|USD\s?)\s?(\d{1,3}(?:[,.]\d{3})*(?:[.,]\d{2})|\d+(?:[.,]\d{2})?)/i);
+      if (m) {
+        let v = m[1];
+        v = /,\d{2}$/.test(v) ? v.replace(/\./g, '').replace(',', '.') : v.replace(/,/g, '');
+        amount = parseFloat(v) || null;
+      }
+    }
+    let last4 = item.card_last4 || null;
+    if (!last4) {
+      const m = raw.match(/(?:ending(?: in)?|final|terminad[oa] em|[x*•.]{2,})\s*(\d{4})\b/i);
+      if (m) last4 = m[1];
+    }
+    let merchant = item.merchant || null;
+    if (!merchant) {
+      const m = raw.match(/\b(?:at|em|no|na)\s+([A-Za-z0-9][A-Za-z0-9 &'*.\-]{1,40}?)(?=\s+(?:on|em|no|na|with|com|using|card|cart[aã]o|final|ending)\b|[,;\n]|\.(?:\s|$)|$)/i);
+      if (m) merchant = m[1].trim();
+    }
+    const date = item.occurred_on || this.localDate(item.created_at);
+    const card = last4 ? State.cards.find(c => String(c.last_digits || '') === last4) : null;
+    return { amount, last4, merchant, date, card };
+  },
+
+  normalize(s) {
+    return String(s || '').toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  },
+
+  /** Most recent expense whose description matches the merchant: reuse its name and category. */
+  guessFromHistory(merchant) {
+    const key = this.normalize(merchant).split(' ').filter(w => w.length > 1 && !/^\d+$/.test(w)).slice(0, 2).join(' ');
+    if (!key) return null;
+    return State.transactions
+      .filter(t => t.type === 'expense' && !t.is_transfer && !t.is_payment && t.category_id)
+      .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+      .find(t => this.normalize(t.description).includes(key)) || null;
+  },
+
+  /** A transaction that looks like the same purchase, already entered by hand. */
+  findExisting(parsed) {
+    if (parsed.amount == null) return null;
+    const day = new Date(parsed.date + 'T12:00:00').getTime();
+    return State.transactions.find(t =>
+      t.type === 'expense' && !t.is_transfer &&
+      Math.abs(Number(t.amount) - parsed.amount) < 0.005 &&
+      Math.abs(new Date(t.date + 'T12:00:00').getTime() - day) <= 2 * 86400000 &&
+      (!parsed.card || t.card_id === parsed.card.id)
+    ) || null;
+  },
+
+  /** An older pending alert with the same amount within 30 minutes (e.g. SMS + email of one purchase). */
+  findDuplicate(item, parsed) {
+    if (parsed.amount == null) return null;
+    const at = new Date(item.created_at).getTime();
+    return this.pending().find(o => {
+      if (o.id === item.id) return false;
+      const op = this.parse(o);
+      const ot = new Date(o.created_at).getTime();
+      return op.amount != null && Math.abs(op.amount - parsed.amount) < 0.005 &&
+        ot < at && at - ot <= 30 * 60000 &&
+        (!parsed.last4 || !op.last4 || op.last4 === parsed.last4);
+    }) || null;
+  },
+
+  titleCase(s) {
+    return String(s || '').toLowerCase().replace(/\b[a-z]/g, c => c.toUpperCase());
+  },
+
+  review(id) {
+    const item = (State.inbox || []).find(i => i.id === id);
+    if (!item) return;
+    const p = this.parse(item);
+    const prev = this.guessFromHistory(p.merchant);
+    openTransactionForm({
+      type: 'expense',
+      amount: p.amount || '',
+      description: prev?.description || this.titleCase(p.merchant) || '',
+      date: p.date,
+      category_id: prev?.category_id || null,
+      account_id: null,
+      card_id: p.card?.id || null,
+      installments_total: 1,
+      owner: p.card?.owner || Auth.getSession()?.userId || 'pv',
+      _inboxId: id,
+    });
+  },
+
+  async setStatus(id, status, transactionId = null) {
+    const row = {
+      status,
+      transaction_id: transactionId,
+      reviewed_by: status === 'pending' ? null : (Auth.getSession()?.userId || null),
+      reviewed_at: status === 'pending' ? null : new Date().toISOString(),
+    };
+    const { error } = await db.from('inbox').update(row).eq('id', id);
+    if (error) throw error;
+  },
+
+  async markConfirmed(id, transactionId) {
+    try { await this.setStatus(id, 'confirmed', transactionId || null); }
+    catch (e) { toast('Saved, but could not clear the alert: ' + e.message, 'error'); return; }
+    State.inbox = (State.inbox || []).filter(i => i.id !== id);
+    Data.saveCache();
+    this.refreshViews();
+  },
+
+  async dismiss(id) {
+    const item = (State.inbox || []).find(i => i.id === id);
+    try { await this.setStatus(id, 'dismissed'); }
+    catch (e) { return toast('Error: ' + e.message, 'error'); }
+    State.inbox = (State.inbox || []).filter(i => i.id !== id);
+    Data.saveCache();
+    this.refreshViews();
+    toast('Alert dismissed', 'success', {
+      label: 'Undo',
+      onClick: async () => {
+        try { await this.setStatus(id, 'pending'); } catch (e) { return toast('Error: ' + e.message, 'error'); }
+        if (item) State.inbox = [...(State.inbox || []).filter(i => i.id !== id), { ...item, status: 'pending' }];
+        Data.saveCache();
+        this.refreshViews();
+      },
+    });
+  },
+
+  renderBanner() {
+    const list = this.pending();
+    const n = list.length;
+    const el = document.getElementById('dash-inbox-banner');
+    const badge = document.getElementById('nav-inbox-badge');
+    const sub = document.getElementById('more-inbox-sub');
+    if (badge) { badge.style.display = n ? '' : 'none'; badge.textContent = n > 9 ? '9+' : String(n); }
+    if (sub) sub.textContent = n ? `${n} waiting for review` : 'Purchases captured from email and SMS alerts';
+    if (!el) return;
+    if (!n) { el.innerHTML = ''; return; }
+    const preview = list.slice(0, 2).map(i => {
+      const p = this.parse(i);
+      return [p.merchant ? this.titleCase(p.merchant) : null, p.amount != null ? App.formatCurrency(p.amount) : null].filter(Boolean).join(' ');
+    }).filter(Boolean).join(' · ');
+    el.innerHTML = `
+      <button class="inbox-banner fade-in" id="dash-inbox-open">
+        <span class="inbox-banner-icon">🔔</span>
+        <span class="inbox-banner-text">
+          <div class="inbox-banner-title">${n} ${n === 1 ? 'purchase' : 'purchases'} to review</div>
+          ${preview ? `<div class="inbox-banner-sub">${escapeHtml(preview)}${n > 2 ? ' …' : ''}</div>` : ''}
+        </span>
+        <svg viewBox="0 0 24 24" fill="none" width="18" height="18"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>`;
+    document.getElementById('dash-inbox-open').addEventListener('click', () => showPage('inbox'));
+  },
+
+  render() {
+    const el = document.getElementById('inbox-page-content');
+    if (!el) return;
+    const list = this.pending();
+    const sourceIcon = { email: '✉️', sms: '💬', push: '🔔' };
+
+    const items = list.map(i => {
+      const p = this.parse(i);
+      const existing = this.findExisting(p);
+      const dup = this.findDuplicate(i, p);
+      const cardLabel = p.card ? escapeHtml(p.card.name) + (p.last4 ? ` ····${escapeHtml(p.last4)}` : '')
+        : (p.last4 ? `Card ····${escapeHtml(p.last4)} (not found)` : 'No card info');
+      const when = new Date(i.created_at);
+      const timeLabel = `${new Date(p.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · ${when.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+      return `
+        <div class="inbox-item">
+          <div class="inbox-item-top">
+            <div class="inbox-item-merchant">${escapeHtml(p.merchant ? this.titleCase(p.merchant) : 'Unknown merchant')}</div>
+            <div class="inbox-item-amount">${p.amount != null ? App.formatCurrency(p.amount) : '—'}</div>
+          </div>
+          <div class="inbox-item-meta">${sourceIcon[i.source] || '📥'} ${cardLabel} · ${escapeHtml(timeLabel)}</div>
+          ${i.raw_text ? `<div class="inbox-item-raw">${escapeHtml(i.raw_text)}</div>` : ''}
+          ${dup ? `<div class="inbox-item-flag">⚠️ Possible duplicate of another alert below</div>` : ''}
+          ${existing ? `<div class="inbox-item-flag">⚠️ Maybe already added: ${escapeHtml(existing.description || '')} · ${escapeHtml(existing.date)}</div>` : ''}
+          <div class="inbox-item-actions">
+            <button class="btn btn-secondary" data-inbox-dismiss="${i.id}">Dismiss</button>
+            <button class="btn btn-primary" data-inbox-review="${i.id}">Review</button>
+          </div>
+        </div>`;
+    }).join('');
+
+    const conn = Connection.get();
+    const fnUrl = conn?.url ? conn.url.replace(/\/+$/, '') + '/functions/v1/capture' : '(set up the Supabase connection first)';
+    const linkTemplate = `${fnUrl}?s=SECRET&valor=45.20&loja=TARGET&cartao=1234&fonte=email&texto=...`;
+
+    el.innerHTML = `
+      ${list.length ? items : `<div class="inbox-empty">🎉 Nothing to review.<br>New purchase alerts from Muse show up here.</div>`}
+      <details class="inbox-setup">
+        <summary>Muse setup</summary>
+        <div>Muse sends each purchase by opening this link (replace SECRET with your capture key):</div>
+        <pre>${escapeHtml(linkTemplate)}</pre>
+        <div>Fields: <b>valor</b> (amount), <b>loja</b> (store), <b>cartao</b> (last 4 digits), <b>data</b> (YYYY-MM-DD, optional), <b>fonte</b> (email, sms or push), <b>texto</b> (the original alert text). Values must be URL-encoded.</div>
+      </details>`;
+
+    el.querySelectorAll('[data-inbox-review]').forEach(b =>
+      b.addEventListener('click', () => this.review(b.dataset.inboxReview)));
+    el.querySelectorAll('[data-inbox-dismiss]').forEach(b =>
+      b.addEventListener('click', () => this.dismiss(b.dataset.inboxDismiss)));
+  },
+};
+
 const Dashboard = {
   /** Returns a CSS class for an upcoming-row's outline based on its date vs today */
   dateOutlineClass(dateStr) {
@@ -10070,6 +10393,7 @@ const Dashboard = {
   },
 
   render() {
+    Inbox.renderBanner();
     const today = this.calcTodayBalance();
 
     // Sum of next unpaid invoice for each card — only current calendar month (projection scope)

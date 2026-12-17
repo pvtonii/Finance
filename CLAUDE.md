@@ -44,7 +44,13 @@ Two hardcoded users: `pv` and `gigi`. User avatars use CSS classes `.pv` and `.g
 
 ## Supabase tables
 
-`users`, `categories`, `accounts`, `cards`, `transactions`, `subscriptions`, `activity_log`
+`users`, `categories`, `accounts`, `cards`, `transactions`, `subscriptions`, `activity_log`, `budgets`, `inbox`
+
+## Inbox (purchase alerts from Muse)
+
+- Muse (Meta's AI assistant) watches email/SMS purchase alerts and calls the Supabase Edge Function `capture` (`supabase/functions/capture/index.ts`) with a secret. The function inserts into `inbox` — it is the only thing allowed to insert there (RLS has no insert policy; the function uses the service role).
+- Table setup: `supabase/inbox.sql`. Function secret: `CAPTURE_SECRET` (never commit it). Deploy the function with Verify JWT off.
+- In the app, the `Inbox` object loads pending rows, shows a banner at the top of the Dashboard and a "To review" page under More. Review opens `openTransactionForm` prefilled with `_inboxId`; saving marks the row `confirmed`.
 
 ## Icons
 
