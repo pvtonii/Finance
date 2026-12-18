@@ -3453,7 +3453,7 @@ html { scroll-behavior: smooth; }
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v191</span>
+      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v191.01</span>
       <button class="theme-toggle" id="refresh-btn" aria-label="Refresh app" title="Refresh">
         <svg viewBox="0 0 24 24" fill="none">
           <path d="M21 12a9 9 0 11-3-6.7L21 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -3674,7 +3674,7 @@ html { scroll-behavior: smooth; }
           <p class="conn-footer-text">
             Credentials are stored on your device (localStorage). They aren't sent anywhere except Supabase.
           </p>
-          <div class="app-version">Version 191 · Dec 17, 2026</div>
+          <div class="app-version">Version 191.01 · Dec 18, 2026</div>
         </div>
       </div>
     </section>
@@ -10200,9 +10200,39 @@ const Inbox = {
       const m = raw.match(/\b(?:at|em|no|na)\s+([A-Za-z0-9][A-Za-z0-9 &'*.\-]{1,40}?)(?=\s+(?:on|em|no|na|with|com|using|card|cart[aã]o|final|ending)\b|[,;\n]|\.(?:\s|$)|$)/i);
       if (m) merchant = m[1].trim();
     }
+    // Money coming in (Zelle received, deposit) is income, not a purchase.
+    const kind = /\bsent you\b|\byou received\b|\bdeposited\b|\breceb(?:ido|eu)\b|\bcredited\b|\brefund(?:ed)?\b/i
+      .test(raw + ' ' + (item.merchant || '')) ? 'income' : 'expense';
+    if (kind === 'income') {
+      const who = raw.match(/\b([A-Za-z][A-Za-z.'\- ]{1,40}?)\s+sent you\b/i);
+      if (who) merchant = who[1].replace(/^.*[-:–]\s*/, '').trim();
+      else if (merchant) merchant = merchant.replace(/^.*?(?:recebid[oa]|received|from|de)\s*[-:–]?\s*/i, '') || merchant;
+    }
+    merchant = this.cleanMerchant(merchant);
     const date = item.occurred_on || this.localDate(item.created_at);
-    const card = last4 ? State.cards.find(c => String(c.last_digits || '') === last4) : null;
-    return { amount, last4, merchant, date, card };
+    const card = kind === 'expense' && last4 ? State.cards.find(c => String(c.last_digits || '') === last4) : null;
+    const account = kind === 'income' ? this.accountFromText(raw) : null;
+    return { kind, amount, last4, merchant, date, card, account };
+  },
+
+  /** Drop store codes like "34441001M" and "#1234" so "EVERYDAY 34441001M" reads "EVERYDAY". */
+  cleanMerchant(m) {
+    if (!m) return m;
+    const out = String(m).split(/\s+/).filter(w => !/\d{3,}/.test(w) && !/^#\w*$/.test(w)).join(' ').trim();
+    return out || String(m).trim();
+  },
+
+  /** Bank account named in the alert text, preferring the logged-in user's and non-savings accounts. */
+  accountFromText(raw) {
+    const text = this.normalize(raw);
+    const me = Auth.getSession()?.userId || 'pv';
+    const found = (State.accounts || []).filter(a => {
+      const n = this.normalize(a.name).replace(/\b(savings|checking)\b/g, '').trim();
+      return n && text.includes(n);
+    });
+    const savingsSaid = /saving/i.test(raw);
+    const score = a => (a.owner === me ? 2 : 0) + (/saving/i.test(a.name) === savingsSaid ? 1 : 0);
+    return found.sort((a, b) => score(b) - score(a))[0] || null;
   },
 
   normalize(s) {
@@ -10210,11 +10240,13 @@ const Inbox = {
   },
 
   /** Most recent expense whose description matches the merchant: reuse its name and category. */
-  guessFromHistory(merchant) {
-    const key = this.normalize(merchant).split(' ').filter(w => w.length > 1 && !/^\d+$/.test(w)).slice(0, 2).join(' ');
+  guessFromHistory(merchant, type = 'expense') {
+    const words = this.normalize(merchant).split(' ').filter(w => w.length > 1 && !/\d/.test(w));
+    // For people (income) the first name is enough: "Thais Menezes" matches "Thais - Verizon".
+    const key = words.slice(0, type === 'income' ? 1 : 2).join(' ');
     if (!key) return null;
     return State.transactions
-      .filter(t => t.type === 'expense' && !t.is_transfer && !t.is_payment && t.category_id)
+      .filter(t => t.type === type && !t.is_transfer && !t.is_payment && t.category_id)
       .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
       .find(t => this.normalize(t.description).includes(key)) || null;
   },
@@ -10224,7 +10256,7 @@ const Inbox = {
     if (parsed.amount == null) return null;
     const day = new Date(parsed.date + 'T12:00:00').getTime();
     return State.transactions.find(t =>
-      t.type === 'expense' && !t.is_transfer &&
+      t.type === parsed.kind && !t.is_transfer &&
       Math.abs(Number(t.amount) - parsed.amount) < 0.005 &&
       Math.abs(new Date(t.date + 'T12:00:00').getTime() - day) <= 2 * 86400000 &&
       (!parsed.card || t.card_id === parsed.card.id)
@@ -10253,7 +10285,24 @@ const Inbox = {
     const item = (State.inbox || []).find(i => i.id === id);
     if (!item) return;
     const p = this.parse(item);
-    const prev = this.guessFromHistory(p.merchant);
+    const prev = this.guessFromHistory(p.merchant, p.kind);
+    if (p.kind === 'income') {
+      const me = Auth.getSession()?.userId || 'pv';
+      const account = p.account || State.accounts.find(a => a.id === prev?.account_id) || null;
+      openTransactionForm({
+        type: 'income',
+        amount: p.amount || '',
+        description: p.merchant ? 'Zelle from ' + this.titleCase(p.merchant) : '',
+        date: p.date,
+        category_id: prev?.category_id || null,
+        account_id: account?.id || null,
+        card_id: null,
+        installments_total: 1,
+        owner: account?.owner || me,
+        _inboxId: id,
+      });
+      return;
+    }
     openTransactionForm({
       type: 'expense',
       amount: p.amount || '',
@@ -10323,7 +10372,7 @@ const Inbox = {
       <button class="inbox-banner fade-in" id="dash-inbox-open">
         <span class="inbox-banner-icon">🔔</span>
         <span class="inbox-banner-text">
-          <div class="inbox-banner-title">${n} ${n === 1 ? 'purchase' : 'purchases'} to review</div>
+          <div class="inbox-banner-title">${n} ${n === 1 ? 'alert' : 'alerts'} to review</div>
           ${preview ? `<div class="inbox-banner-sub">${escapeHtml(preview)}${n > 2 ? ' …' : ''}</div>` : ''}
         </span>
         <svg viewBox="0 0 24 24" fill="none" width="18" height="18"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -10341,7 +10390,9 @@ const Inbox = {
       const p = this.parse(i);
       const existing = this.findExisting(p);
       const dup = this.findDuplicate(i, p);
-      const cardLabel = p.card ? escapeHtml(p.card.name) + (p.last4 ? ` ····${escapeHtml(p.last4)}` : '')
+      const cardLabel = p.kind === 'income'
+        ? '💵 Income' + (p.account ? ' · ' + escapeHtml(p.account.name) : '')
+        : p.card ? escapeHtml(p.card.name) + (p.last4 ? ` ····${escapeHtml(p.last4)}` : '')
         : (p.last4 ? `Card ····${escapeHtml(p.last4)} (not found)` : 'No card info');
       const when = new Date(i.created_at);
       const timeLabel = `${new Date(p.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · ${when.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
@@ -10349,7 +10400,7 @@ const Inbox = {
         <div class="inbox-item">
           <div class="inbox-item-top">
             <div class="inbox-item-merchant">${escapeHtml(p.merchant ? this.titleCase(p.merchant) : 'Unknown merchant')}</div>
-            <div class="inbox-item-amount">${p.amount != null ? App.formatCurrency(p.amount) : '—'}</div>
+            <div class="inbox-item-amount"${p.kind === 'income' ? ' style="color:var(--success)"' : ''}>${p.amount != null ? (p.kind === 'income' ? '+' : '') + App.formatCurrency(p.amount) : '—'}</div>
           </div>
           <div class="inbox-item-meta">${sourceIcon[i.source] || '📥'} ${cardLabel} · ${escapeHtml(timeLabel)}</div>
           ${i.raw_text ? `<div class="inbox-item-raw">${escapeHtml(i.raw_text)}</div>` : ''}
