@@ -61,6 +61,8 @@ async function all(build: () => any): Promise<Row[]> {
 const isSpending = (t: Row) => t.type === "expense" && !t.is_transfer && !t.is_payment && !t.is_adjustment;
 const isIncome = (t: Row) => t.type === "income" && !t.is_transfer && !t.is_adjustment && !t.is_refund;
 const isRefund = (t: Row) => t.type === "income" && t.is_refund;
+const leaf = (name: string) => name.split(" > ").pop()!.trim().toLowerCase();
+const tagsOf = (t: Row): string[] => (Array.isArray(t.tags) ? t.tags : []).map((x: string) => String(x).toLowerCase());
 
 Deno.serve(async (req) => {
   if (req.method !== "GET") return reply(405, "ERROR: read-only, use GET");
@@ -106,6 +108,7 @@ Deno.serve(async (req) => {
       t.is_transfer && "transfer between own accounts",
       t.is_payment && "card bill payment",
       t.is_refund && "refund",
+      isReimb(t) && "friend reimbursement",
       t.is_adjustment && "balance adjustment",
       t.external_to && `sent to ${t.external_to}`,
       t.installments_total > 1 && `installment ${t.installment_number}/${t.installments_total}`,
@@ -114,6 +117,16 @@ Deno.serve(async (req) => {
     const line = (t: Row) =>
       `${t.date} | ${t.type} | ${money(Number(t.amount))} | ${t.description || ""} | ${catName(t.category_id)} | ${source(t)} | ${t.owner || "-"}` +
       (flags(t) ? ` | ${flags(t)}` : "");
+
+    // Friend reimbursements: money friends send back for their share of a split expense.
+    // They sit in income categories named "Transfer", or named like an expense category (e.g. "Verizon Group").
+    const expenseLeaves = new Set(cats.filter((c) => c.type === "expense").map((c) => leaf(catName(c.id))));
+    const isReimb = (t: Row) => {
+      if (!isIncome(t)) return false;
+      const name = leaf(catName(t.category_id));
+      return name === "transfer" || expenseLeaves.has(name);
+    };
+    const isOwnIncome = (t: Row) => isIncome(t) && !isReimb(t);
 
     const ym = (t: Row) => String(t.date).slice(0, 7);
     const monthList: string[] = [];
@@ -132,17 +145,45 @@ Deno.serve(async (req) => {
     out.push("- Card purchases are listed on the purchase date, not the bill date.");
     out.push("- 'refund' is money back from a purchase; it reduces spending rather than being income.");
     out.push("- Installments: each installment is its own row on its own month.");
-    out.push("- Zelle/transfers received from friends are often their share of a split expense (shared bill, trip, dinner).");
+    out.push("- 'Friend reimbursements' are friends paying back their share of a split expense (shared phone plan, trip, dinner). They are NOT real income: the matching expense was paid in full and then partly returned. Judge a bill, trip or category by its NET cost (spent minus reimbursed) and base percentages on OWN income.");
+    out.push("- Tags (#name) group a trip or event; see the 'Trips and events' section for their net cost.");
     out.push("");
 
     out.push("## Month by month");
-    out.push("month | income | spending | refunds | net (income - spending + refunds) | spending pv | spending gigi");
+    out.push("month | own income | friend reimbursements | spending (gross) | refunds | net spending (spending - reimbursements - refunds) | balance (all money in - spending) | own income pv | own income gigi | spending pv | spending gigi");
     for (const m of monthList) {
       const rows = past.filter((t) => ym(t) === m);
-      const inc = sum(rows.filter(isIncome)), sp = sum(rows.filter(isSpending)), rf = sum(rows.filter(isRefund));
+      const own = sum(rows.filter(isOwnIncome)), rb = sum(rows.filter(isReimb));
+      const sp = sum(rows.filter(isSpending)), rf = sum(rows.filter(isRefund));
+      const ipv = sum(rows.filter((t) => isOwnIncome(t) && t.owner === "pv"));
+      const igg = sum(rows.filter((t) => isOwnIncome(t) && t.owner === "gigi"));
       const pv = sum(rows.filter((t) => isSpending(t) && t.owner === "pv"));
       const gg = sum(rows.filter((t) => isSpending(t) && t.owner === "gigi"));
-      out.push(`${monthLabel(m)}${m === mes ? " (this report)" : ""} | ${money(inc)} | ${money(sp)} | ${money(rf)} | ${money(inc - sp + rf)} | ${money(pv)} | ${money(gg)}`);
+      out.push(`${monthLabel(m)}${m === mes ? " (this report)" : ""} | ${money(own)} | ${money(rb)} | ${money(sp)} | ${money(rf)} | ${money(sp - rb - rf)} | ${money(own + rb + rf - sp)} | ${money(ipv)} | ${money(igg)} | ${money(pv)} | ${money(gg)}`);
+    }
+    out.push("");
+
+    out.push(`## Friend reimbursements in ${monthLabel(mes)}, and what they cover`);
+    const monthRows = past.filter((t) => ym(t) === mes);
+    const reimbs = monthRows.filter(isReimb);
+    if (!reimbs.length) out.push("(none)");
+    for (const r of reimbs) {
+      const name = leaf(catName(r.category_id));
+      let covers = "";
+      if (name !== "transfer") {
+        const spent = sum(monthRows.filter((t) => isSpending(t) && leaf(catName(t.category_id)) === name));
+        covers = ` -> covers ${catName(r.category_id)}: spent ${money(spent)} this month`;
+      } else if (tagsOf(r).length) {
+        covers = ` -> part of ${tagsOf(r).map((x) => "#" + x).join(", ")} (see Trips and events)`;
+      }
+      out.push(`${r.date} | ${money(Number(r.amount))} | ${r.description || ""}${covers}`);
+    }
+    // Net cost of shared bills (an expense category that has a matching reimbursement category).
+    const shared = [...new Set(reimbs.map((r) => leaf(catName(r.category_id))).filter((n) => n !== "transfer"))];
+    for (const n of shared) {
+      const spent = sum(monthRows.filter((t) => isSpending(t) && leaf(catName(t.category_id)) === n));
+      const back = sum(reimbs.filter((r) => leaf(catName(r.category_id)) === n));
+      out.push(`Net cost of "${n}" for PV & Gigi: ${money(spent)} - ${money(back)} = ${money(spent - back)}`);
     }
     out.push("");
 
@@ -172,6 +213,20 @@ Deno.serve(async (req) => {
     [...srcTotals.entries()]
       .sort((a, b) => (b[1].get(mes) || 0) - (a[1].get(mes) || 0))
       .forEach(([name, mm]) => out.push(`${name} | ${monthList.map((m) => money(mm.get(m) || 0)).join(" | ")}`));
+    out.push("");
+
+    out.push(`## Trips and events (tags) in ${monthLabel(mes)}: net cost`);
+    const tags = [...new Set(monthRows.flatMap(tagsOf))];
+    if (!tags.length) out.push("(none)");
+    out.push("tag | spent (all months) | reimbursed by friends | refunds | net cost | spending by category");
+    for (const tag of tags) {
+      const rows = txs.filter((t) => tagsOf(t).includes(tag));
+      const spent = sum(rows.filter(isSpending)), back = sum(rows.filter(isReimb)), rf = sum(rows.filter(isRefund));
+      const byCat = new Map<string, number>();
+      rows.filter(isSpending).forEach((t) => byCat.set(catName(t.category_id), (byCat.get(catName(t.category_id)) || 0) + Number(t.amount)));
+      const cats = [...byCat.entries()].sort((a, b) => b[1] - a[1]).map(([c, v]) => `${c} ${money(v)}`).join("; ");
+      out.push(`#${tag} | ${money(spent)} | ${money(back)} | ${money(rf)} | ${money(spent - back - rf)} | ${cats}`);
+    }
     out.push("");
 
     out.push(`## Every transaction in ${monthLabel(mes)}`);
