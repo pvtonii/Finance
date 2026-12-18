@@ -52,6 +52,11 @@ Two hardcoded users: `pv` and `gigi`. User avatars use CSS classes `.pv` and `.g
 - Table setup: `supabase/inbox.sql`. Function secret: `CAPTURE_SECRET` (never commit it). Deploy the function with Verify JWT off.
 - In the app, the `Inbox` object loads pending rows, shows a banner at the top of the Dashboard and a "To review" page under More. Review opens `openTransactionForm` prefilled with `_inboxId`; saving marks the row `confirmed`.
 
+## Report (read-only data for Muse's monthly analysis)
+
+- Edge Function `report` (`supabase/functions/report/index.ts`): GET only, runs SELECTs only, never returns `users` (it holds PINs). Muse opens `.../functions/v1/report?s=SECRET&mes=YYYY-MM` and gets a plain-text dump (monthly totals, category and card breakdowns, every transaction of the month, installments, recurring items, budgets, cards).
+- Secret: `REPORT_SECRET`, separate from `CAPTURE_SECRET` (never commit it). Deploy with Verify JWT off.
+
 ## Icons
 
 Source image: `IMG_6582.PNG` (1024×1024). All icons in `icons/` are resized from this file using `sips`. If icons need to be regenerated:
