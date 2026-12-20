@@ -1,0 +1,5 @@
+# Bank statements: private, never commit
+Statements/
+
+# macOS
+.DS_Store
