@@ -107,7 +107,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { min-height: 100%; background: #000; }
+html { min-height: 100%; background: var(--bg-primary); overscroll-behavior-y: none; }
 body {
   font-family: var(--font-body);
   background: var(--bg-primary);
@@ -278,11 +278,10 @@ h1, h2, h3 {
   flex-direction: column;
   min-height: 100svh;
 }
-/* All pages: min-height so sparse content still fills screen and nav stays at bottom */
-.page.active { min-height: calc(100svh - 64px); }
-/* Calendar + Settings: constrain to viewport so nav always sits at bottom */
-#screen-app[data-page="calendar"],
-#screen-app[data-page="settings"] { height: 100dvh; }
+/* #screen-app is min-height 100svh + flex column and .app-content is flex:1,
+   so short pages fill the screen exactly — no extra min-height (it made them scroll). */
+/* Calendar: constrain to viewport so its grid fills the screen */
+#screen-app[data-page="calendar"] { height: 100dvh; }
 #screen-app[data-page="calendar"] .app-content {
   flex: 1 1 auto; min-height: 0;
   display: flex; flex-direction: column;
@@ -305,7 +304,7 @@ h1, h2, h3 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: calc(8px + env(safe-area-inset-top)) var(--space-5) var(--space-4);
+  padding: calc(8px + env(safe-area-inset-top)) var(--space-5) var(--space-2);
   background: var(--bg-primary);
   flex: 0 0 auto;
   z-index: 10;
@@ -1084,18 +1083,19 @@ input[type="date"].form-input { -webkit-appearance: none; appearance: none; }
 [data-theme="light"] .tx-day-rows { border-radius: var(--radius-md); box-shadow: var(--card-shadow); }
 
 /* ===== SETTINGS (root list + sections) ===== */
-.settings-back {
-  display: inline-flex;
+.header-back {
+  display: flex;
   align-items: center;
-  gap: 2px;
-  margin: 0 0 var(--space-2) -6px;
-  padding: 6px 8px 6px 2px;
-  font-size: 0.9375rem;
-  font-weight: 500;
-  color: var(--info);
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-left: -8px;
+  margin-right: -8px;
+  color: var(--text-primary);
 }
-.settings-back svg { width: 20px; height: 20px; }
-.settings-back.hidden { display: none; }
+.header-back svg { width: 24px; height: 24px; }
+.header-back.hidden { display: none; }
+.header-back:not(.hidden) + .status-dot { display: none; }
 .more-group.settings-group { background: var(--bg-secondary); }
 /* Grouped item lists: one rounded container, hairline separators */
 .item-list.grouped {
@@ -2206,9 +2206,9 @@ button.more-row:active { background: var(--bg-hover); }
   border-color: var(--text-primary);
 }
 .tx-month-nav { gap: 0; padding: 0; overflow: hidden; }
-.tx-month-nav button { background: none; border: none; color: inherit; font-size: 1rem; cursor: pointer; padding: var(--space-2) var(--space-2); line-height: 1; }
+.tx-month-nav button { background: none; border: none; color: inherit; font-size: 0.875rem; cursor: pointer; padding: var(--space-2) var(--space-2); line-height: 1; }
 .tx-month-nav button:disabled { opacity: 0.25; cursor: default; pointer-events: none; }
-.tx-month-nav .month-label { font-size: 0.6875rem; font-weight: 600; padding: var(--space-2) var(--space-1); min-width: 72px; text-align: center; cursor: pointer; }
+.tx-month-nav .month-label { font-size: 0.8125rem; font-weight: 500; padding: var(--space-2) var(--space-1); min-width: 72px; text-align: center; cursor: pointer; }
 
 /* Resumo do mês */
 .tx-summary {
@@ -3597,11 +3597,14 @@ html { scroll-behavior: smooth; }
 <div class="screen" id="screen-app">
   <header class="app-header fade-in">
     <div class="header-title-wrap">
+      <button class="header-back hidden" id="header-back" aria-label="Back to Settings">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
       <span class="status-dot disconnected" id="status-dot" title="Supabase status"></span>
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v191.10</span>
+      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v191.11</span>
       <button class="theme-toggle" id="refresh-btn" aria-label="Refresh app" title="Refresh">
         <svg viewBox="0 0 24 24" fill="none">
           <path d="M21 12a9 9 0 11-3-6.7L21 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -3725,11 +3728,6 @@ html { scroll-behavior: smooth; }
         <div class="more-footer" id="settings-root-version"></div>
       </div>
 
-      <!-- Section header (shown inside a section) -->
-      <button class="settings-back hidden" id="settings-back">
-        <svg viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        Settings
-      </button>
 
       <div class="tab-content hidden" id="tab-categories">
         <div class="section-header">
@@ -3865,7 +3863,7 @@ html { scroll-behavior: smooth; }
           <p class="conn-footer-text">
             Credentials are stored on your device (localStorage). They aren't sent anywhere except Supabase.
           </p>
-          <div class="app-version">Version 191.10 · Dec 21, 2026</div>
+          <div class="app-version">Version 191.11 · Dec 21, 2026</div>
         </div>
       </div>
     </section>
@@ -3882,10 +3880,10 @@ html { scroll-behavior: smooth; }
           <button data-month-next>›</button>
         </div>
         <button class="tx-filter active cyclic" data-type-filter="all">
-          <span style="font-size:0.6875rem;">All</span>
+          <span>All</span>
         </button>
         <button class="tx-filter" data-owner-filter="all">
-          <span style="font-size:0.6875rem;">Anyone</span>
+          <span>Anyone</span>
         </button>
         <select class="tx-filter tx-filter-select" id="tx-category-filter">
           <option value="all">All categories</option>
@@ -5464,6 +5462,7 @@ function showPage(name) {
     }
   });
   document.getElementById('header-title').textContent = PAGE_TITLES[name] || 'Finance';
+  document.getElementById('header-back')?.classList.add('hidden');
 
   if (name === 'settings') { Settings.render(); Settings.open(null); }
   if (name === 'transactions') Transactions.render();
@@ -5623,12 +5622,13 @@ const Settings = {
   open(section) {
     this.section = section || null;
     document.getElementById('settings-root').classList.toggle('hidden', !!this.section);
-    document.getElementById('settings-back').classList.toggle('hidden', !this.section);
+
     document.querySelectorAll('#page-settings .tab-content').forEach(c =>
       c.classList.toggle('hidden', c.id !== 'tab-' + this.section));
     if (document.getElementById('page-settings').classList.contains('active')) {
       document.getElementById('header-title').textContent =
         this.section ? SETTINGS_SECTION_TITLES[this.section] : 'Settings';
+      document.getElementById('header-back').classList.toggle('hidden', !this.section);
     }
     if (this.section === 'history') ActivityLog.render();
     if (!this.section) this.renderRoot();
@@ -12017,7 +12017,7 @@ document.querySelectorAll('[data-fab-action]').forEach(btn => {
 document.querySelectorAll('[data-settings-open]').forEach(btn => {
   btn.addEventListener('click', () => Settings.open(btn.dataset.settingsOpen));
 });
-document.getElementById('settings-back')?.addEventListener('click', () => Settings.open(null));
+document.getElementById('header-back')?.addEventListener('click', () => Settings.open(null));
 
 // History "Clear" button
 const historyClearBtn = document.getElementById('history-clear');
