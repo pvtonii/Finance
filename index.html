@@ -68,18 +68,20 @@
 }
 
 [data-theme="light"] {
-  --bg-primary: #fafaf9;
+  /* Warm grey canvas + white cards (same recipe as GroceryList) */
+  --bg-primary: #f2f2ee;
   --bg-secondary: #ffffff;
-  --bg-tertiary: #f5f5f4;
+  --bg-tertiary: #eeeeea;
   --bg-elevated: #ffffff;
-  --bg-hover: #f0f0ef;
-  --text-primary: #18181b;
-  --text-secondary: #52525b;
-  --text-tertiary: #a1a1aa;
-  --text-disabled: #d4d4d8;
-  --border-subtle: rgba(0,0,0,0.05);
-  --border-default: rgba(0,0,0,0.08);
-  --border-strong: rgba(0,0,0,0.12);
+  --bg-hover: #e8e8e3;
+  --text-primary: #1c1c1e;
+  --text-secondary: #48484d;
+  --text-tertiary: #7c7c80;
+  --text-disabled: #c7c7cc;
+  --border-subtle: rgba(60,60,67,0.09);
+  --border-default: rgba(60,60,67,0.13);
+  --border-strong: rgba(60,60,67,0.2);
+  --card-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 4px 16px rgba(0,0,0,0.04);
   --success: #16a34a;
   --danger: #dc2626;
   --warning: #b45309;
@@ -1063,6 +1065,57 @@ input[type="date"].form-input { -webkit-appearance: none; appearance: none; }
 [data-theme="light"] .invoice-month-tab.tab-forming { border-color: rgba(180,83,9,0.35); }
 [data-theme="light"] .nav-badge { color: #fff; }
 [data-theme="light"] .fab-backdrop { background: rgba(0,0,0,0.15); }
+/* Cards float on the grey canvas */
+[data-theme="light"] .card,
+[data-theme="light"] .item-row,
+[data-theme="light"] .insights-card,
+[data-theme="light"] .history-row,
+[data-theme="light"] .card-item,
+[data-theme="light"] .invoice-summary,
+[data-theme="light"] .inbox-item,
+[data-theme="light"] .dash-hero,
+[data-theme="light"] .dash-card,
+[data-theme="light"] .dash-card-summary,
+[data-theme="light"] .best-to-use-section,
+[data-theme="light"] .conn-status-row,
+[data-theme="light"] .tabs,
+[data-theme="light"] .tx-summary-item,
+[data-theme="light"] .settings-group { box-shadow: var(--card-shadow); }
+[data-theme="light"] .tx-day-rows { border-radius: var(--radius-md); box-shadow: var(--card-shadow); }
+
+/* ===== SETTINGS (root list + sections) ===== */
+.settings-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0 0 var(--space-2) -6px;
+  padding: 6px 8px 6px 2px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--info);
+}
+.settings-back svg { width: 20px; height: 20px; }
+.settings-back.hidden { display: none; }
+.more-group.settings-group { background: var(--bg-secondary); }
+/* Grouped item lists: one rounded container, hairline separators */
+.item-list.grouped {
+  gap: 0;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+.item-list.grouped .item-row {
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+}
+.item-list.grouped .item-row + .item-row { border-top: 1px solid var(--border-subtle); }
+.item-list.grouped .empty-state { padding: var(--space-4); }
+[data-theme="light"] .item-list.grouped { box-shadow: var(--card-shadow); }
+.item-icon.owner-pv { background: color-mix(in srgb, var(--pv-color) 14%, transparent); }
+.item-icon.owner-gigi { background: color-mix(in srgb, var(--gigi-color) 14%, transparent); }
+.item-icon.owner-shared { background: color-mix(in srgb, var(--shared-color) 14%, transparent); }
 
 /* ===== MORE DRAWER (bottom sheet) ===== */
 .more-overlay {
@@ -3552,7 +3605,7 @@ html { scroll-behavior: smooth; }
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v191.07</span>
+      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v191.08</span>
       <button class="theme-toggle" id="refresh-btn" aria-label="Refresh app" title="Refresh">
         <svg viewBox="0 0 24 24" fill="none">
           <path d="M21 12a9 9 0 11-3-6.7L21 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -3630,16 +3683,59 @@ html { scroll-behavior: smooth; }
 
     <!-- SETTINGS -->
     <section class="page" id="page-settings">
-      <div class="tabs">
-        <button class="tab active" data-tab="categories">Categories</button>
-        <button class="tab" data-tab="accounts">Accounts</button>
-        <button class="tab" data-tab="cards-config">Cards</button>
-        <button class="tab" data-tab="recurring">Recurring</button>
-        <button class="tab" data-tab="history">History</button>
-        <button class="tab" data-tab="connection">Connection</button>
+      <!-- Settings root: grouped list; each row opens a section -->
+      <div id="settings-root">
+        <div class="more-group-label" style="padding-top:0">Data</div>
+        <div class="more-group settings-group">
+          <button class="more-row" data-settings-open="categories">
+            <span class="more-tile" style="--c:#f97316"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg></span>
+            <span class="more-row-title">Categories</span>
+            <span class="more-row-value" id="set-count-categories"></span><svg class="more-chev" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="more-row" data-settings-open="accounts">
+            <span class="more-tile" style="--c:#14b8a6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M3 11h18M8 3h8"/></svg></span>
+            <span class="more-row-title">Accounts</span>
+            <span class="more-row-value" id="set-count-accounts"></span><svg class="more-chev" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="more-row" data-settings-open="cards-config">
+            <span class="more-tile" style="--c:#3b82f6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg></span>
+            <span class="more-row-title">Cards</span>
+            <span class="more-row-value" id="set-count-cards"></span><svg class="more-chev" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="more-row" data-settings-open="recurring">
+            <span class="more-tile" style="--c:#8b5cf6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 11-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg></span>
+            <span class="more-row-title">Recurring</span>
+            <span class="more-row-value" id="set-count-recurring"></span><svg class="more-chev" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <div class="more-group-label">App</div>
+        <div class="more-group settings-group">
+          <div class="more-row">
+            <span class="more-tile" style="--c:#5e5ce6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg></span>
+            <span class="more-row-title">Dark mode</span>
+            <button class="more-switch js-theme-switch" role="switch" aria-checked="true" aria-label="Dark mode"></button>
+          </div>
+          <button class="more-row" data-settings-open="connection">
+            <span class="more-tile" style="--c:#22c55e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>
+            <span class="more-row-title">Connection</span>
+            <span class="more-row-value" id="set-conn-label"></span><svg class="more-chev" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="more-row" data-settings-open="history">
+            <span class="more-tile" style="--c:#71717a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+            <span class="more-row-title">History</span>
+            <svg class="more-chev" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+        <div class="more-footer" id="settings-root-version"></div>
       </div>
 
-      <div class="tab-content" id="tab-categories">
+      <!-- Section header (shown inside a section) -->
+      <button class="settings-back hidden" id="settings-back">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Settings
+      </button>
+
+      <div class="tab-content hidden" id="tab-categories">
         <div class="section-header">
           <span class="section-title">Expenses</span>
           <button class="section-add" data-add="category" data-type="expense">
@@ -3667,7 +3763,7 @@ html { scroll-behavior: smooth; }
             New
           </button>
         </div>
-        <div class="item-list" id="list-accounts"></div>
+        <div class="item-list grouped" id="list-accounts"></div>
       </div>
 
       <div class="tab-content hidden" id="tab-cards-config">
@@ -3679,7 +3775,7 @@ html { scroll-behavior: smooth; }
             New
           </button>
         </div>
-        <div class="item-list" id="list-cards-config"></div>
+        <div class="item-list grouped" id="list-cards-config"></div>
       </div>
 
       <div class="tab-content hidden" id="tab-recurring">
@@ -3691,7 +3787,7 @@ html { scroll-behavior: smooth; }
           </button>
         </div>
         <div class="section-hint">Recurring charges on credit cards (Netflix, Spotify…)</div>
-        <div class="item-list" id="list-subscriptions"></div>
+        <div class="item-list grouped" id="list-subscriptions"></div>
 
         <div class="section-header">
           <span class="section-title">Recurring expenses</span>
@@ -3701,7 +3797,7 @@ html { scroll-behavior: smooth; }
           </button>
         </div>
         <div class="section-hint">Recurring bills paid from account (rent, electricity, gym…)</div>
-        <div class="item-list" id="list-recurring-expenses"></div>
+        <div class="item-list grouped" id="list-recurring-expenses"></div>
 
         <div class="section-header">
           <span class="section-title">Recurring income</span>
@@ -3711,7 +3807,7 @@ html { scroll-behavior: smooth; }
           </button>
         </div>
         <div class="section-hint">Recurring deposits (salary, freelance retainers…)</div>
-        <div class="item-list" id="list-recurring-income"></div>
+        <div class="item-list grouped" id="list-recurring-income"></div>
 
         <div class="section-header">
           <span class="section-title">Annual</span>
@@ -3721,7 +3817,7 @@ html { scroll-behavior: smooth; }
           </button>
         </div>
         <div class="section-hint">Once-a-year bills and income (insurance, property tax…)</div>
-        <div class="item-list" id="list-recurring-annual"></div>
+        <div class="item-list grouped" id="list-recurring-annual"></div>
       </div>
 
       <div class="tab-content hidden" id="tab-history">
@@ -3773,7 +3869,7 @@ html { scroll-behavior: smooth; }
           <p class="conn-footer-text">
             Credentials are stored on your device (localStorage). They aren't sent anywhere except Supabase.
           </p>
-          <div class="app-version">Version 191.05 · Dec 19, 2026</div>
+          <div class="app-version">Version 191.08 · Dec 21, 2026</div>
         </div>
       </div>
     </section>
@@ -3925,7 +4021,7 @@ html { scroll-behavior: smooth; }
     <div class="more-row">
       <span class="more-tile" style="--c:#5e5ce6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg></span>
       <span class="more-row-title">Dark mode</span>
-      <button class="more-switch" id="more-theme-switch" role="switch" aria-checked="true" aria-label="Dark mode"></button>
+      <button class="more-switch js-theme-switch" id="more-theme-switch" role="switch" aria-checked="true" aria-label="Dark mode"></button>
     </div>
     <button class="more-row" data-more-go="settings" data-more-tab="connection">
       <span class="more-tile" style="--c:#22c55e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>
@@ -5373,7 +5469,7 @@ function showPage(name) {
   });
   document.getElementById('header-title').textContent = PAGE_TITLES[name] || 'Finance';
 
-  if (name === 'settings') Settings.render();
+  if (name === 'settings') { Settings.render(); Settings.open(null); }
   if (name === 'transactions') Transactions.render();
   if (name === 'dashboard') Dashboard.render();
   if (name === 'cards') {
@@ -5519,7 +5615,42 @@ async function enterApp() {
 /* ============================================
    SETTINGS
    ============================================ */
+const SETTINGS_SECTION_TITLES = {
+  categories: 'Categories', accounts: 'Accounts', 'cards-config': 'Cards',
+  recurring: 'Recurring', history: 'History', connection: 'Connection',
+};
+
 const Settings = {
+  section: null,   // null = root list, otherwise a tab-* id suffix
+
+  /** Show the root list (null) or one section, e.g. 'accounts'. */
+  open(section) {
+    this.section = section || null;
+    document.getElementById('settings-root').classList.toggle('hidden', !!this.section);
+    document.getElementById('settings-back').classList.toggle('hidden', !this.section);
+    document.querySelectorAll('#page-settings .tab-content').forEach(c =>
+      c.classList.toggle('hidden', c.id !== 'tab-' + this.section));
+    if (document.getElementById('page-settings').classList.contains('active')) {
+      document.getElementById('header-title').textContent =
+        this.section ? SETTINGS_SECTION_TITLES[this.section] : 'Settings';
+    }
+    if (this.section === 'history') ActivityLog.render();
+    if (!this.section) this.renderRoot();
+    window.scrollTo(0, 0);
+  },
+
+  renderRoot() {
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    set('set-count-categories', State.categories.length || '');
+    set('set-count-accounts', State.accounts.length || '');
+    set('set-count-cards', State.cards.length || '');
+    set('set-count-recurring', State.subscriptions.filter(s => s.is_active !== false).length || '');
+    set('set-conn-label', { disconnected: 'Not connected', syncing: 'Syncing…', connected: 'Connected' }[Status.current] || '');
+    const v = document.querySelector('.app-version');
+    set('settings-root-version', v ? v.textContent : '');
+    syncThemeSwitches();
+  },
+
   render() {
     this.renderCategories();
     this.renderAccounts();
@@ -5653,7 +5784,7 @@ const Settings = {
     const acc = State.accounts.find(a => a.id === c.account_id);
     return `
       <div class="item-row" data-edit-card="${c.id}">
-        <div class="item-icon">💳</div>
+        <div class="item-icon owner-${c.owner}">💳</div>
         <div class="item-info">
           <div class="item-name">${escapeHtml(c.name)}${c.last_digits ? ` ····${escapeHtml(c.last_digits)}` : ''}</div>
           <div class="item-meta">
@@ -5676,7 +5807,7 @@ const Settings = {
       .reduce((s, t) => s + (t.type === 'income' ? (Number(t.amount) || 0) : -(Number(t.amount) || 0)), balance);
     return `
       <div class="item-row" data-edit-account="${a.id}">
-        <div class="item-icon">${typeIcons[a.type] || '🏦'}</div>
+        <div class="item-icon owner-${a.owner}">${typeIcons[a.type] || '🏦'}</div>
         <div class="item-info">
           <div class="item-name">${escapeHtml(a.name)}</div>
           <div class="item-meta">
@@ -11783,8 +11914,11 @@ function refreshMoreDrawer() {
   set('more-count-cards', State.cards.length || '');
   set('more-count-recurring', State.subscriptions.filter(s => s.is_active !== false).length || '');
   set('more-conn-label', { disconnected: 'Not connected', syncing: 'Syncing…', connected: 'Connected' }[Status.current] || '');
-  const sw = document.getElementById('more-theme-switch');
-  if (sw) sw.setAttribute('aria-checked', String((document.documentElement.getAttribute('data-theme') || 'dark') === 'dark'));
+  syncThemeSwitches();
+}
+function syncThemeSwitches() {
+  const dark = (document.documentElement.getAttribute('data-theme') || 'dark') === 'dark';
+  document.querySelectorAll('.js-theme-switch').forEach(sw => sw.setAttribute('aria-checked', String(dark)));
 }
 function openMoreDrawer() {
   refreshMoreDrawer();
@@ -11798,17 +11932,17 @@ function closeMoreDrawer() {
 if (moreBtn) moreBtn.addEventListener('click', openMoreDrawer);
 if (moreOverlay) moreOverlay.addEventListener('click', closeMoreDrawer);
 if (moreDrawer) moreDrawer.addEventListener('click', e => { if (!e.target.closest('.more-row, .more-group, .more-group-label, .more-footer')) closeMoreDrawer(); });
-document.getElementById('more-theme-switch')?.addEventListener('click', () => {
+document.querySelectorAll('.js-theme-switch').forEach(sw => sw.addEventListener('click', () => {
   App.toggleTheme();
-  refreshMoreDrawer();
-});
+  syncThemeSwitches();
+}));
 document.querySelectorAll('[data-more-go]').forEach(btn => {
   btn.addEventListener('click', () => {
     const target = btn.dataset.moreGo;
     const tab = btn.dataset.moreTab;
     closeMoreDrawer();
     showPage(target);
-    if (tab) document.querySelector(`.tab[data-tab="${tab}"]`)?.click();
+    if (tab) Settings.open(tab);
   });
 });
 
@@ -11884,15 +12018,10 @@ document.querySelectorAll('[data-fab-action]').forEach(btn => {
   });
 });
 
-document.querySelectorAll('.tab').forEach(tab => {
-  tab.addEventListener('click', () => {
-    const target = tab.dataset.tab;
-    document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === tab));
-    document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
-    document.getElementById('tab-' + target).classList.remove('hidden');
-    if (target === 'history') ActivityLog.render();
-  });
+document.querySelectorAll('[data-settings-open]').forEach(btn => {
+  btn.addEventListener('click', () => Settings.open(btn.dataset.settingsOpen));
 });
+document.getElementById('settings-back')?.addEventListener('click', () => Settings.open(null));
 
 // History "Clear" button
 const historyClearBtn = document.getElementById('history-clear');
