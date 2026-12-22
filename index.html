@@ -1038,6 +1038,10 @@ input[type="date"].form-input { -webkit-appearance: none; appearance: none; }
   border-color: var(--text-primary);
   background: var(--bg-tertiary);
 }
+/* Light: --bg-tertiary is the canvas color, so a focused field looked see-through */
+[data-theme="light"] .form-input:focus, [data-theme="light"] .form-select:focus, [data-theme="light"] .form-textarea:focus {
+  background: var(--bg-secondary);
+}
 .form-textarea {
   min-height: 80px;
   resize: vertical;
@@ -3667,7 +3671,7 @@ html { scroll-behavior: smooth; }
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v192.11</span>
+      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v192.12</span>
       <button class="theme-toggle" id="refresh-btn" aria-label="Refresh app" title="Refresh">
         <svg viewBox="0 0 24 24" fill="none">
           <path d="M21 12a9 9 0 11-3-6.7L21 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -3926,7 +3930,7 @@ html { scroll-behavior: smooth; }
           <p class="conn-footer-text">
             Credentials are stored on your device (localStorage). They aren't sent anywhere except Supabase.
           </p>
-          <div class="app-version">Version 192.11 · Dec 21, 2026</div>
+          <div class="app-version">Version 192.12 · Dec 22, 2026</div>
         </div>
       </div>
     </section>
@@ -5476,13 +5480,20 @@ const Modal = {
     document.body.style.width = '100%';
   },
   close() {
+    // Dismiss the keyboard BEFORE unlocking the page: if the modal closes while
+    // the iOS keyboard is still up, the viewport stays shifted after it hides and
+    // the fixed bottom nav rides up (stuck on short pages like "To review").
+    if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
     document.getElementById('modal-overlay').classList.remove('active');
     const el = document.getElementById('modal');
     el.classList.remove('active', 'modal-sheet');
     document.body.style.position = '';
     document.body.style.top = '';
     document.body.style.width = '';
-    window.scrollTo(0, this._scrollY || 0);
+    const y = this._scrollY || 0;
+    window.scrollTo(0, y);
+    // Re-apply once the keyboard has finished sliding away to reset the viewport offset.
+    setTimeout(() => { if (!el.classList.contains('active')) window.scrollTo(0, Math.min(y, window.scrollY || y)); }, 350);
   },
 };
 document.getElementById('modal-overlay').addEventListener('click', () => Modal.close());
