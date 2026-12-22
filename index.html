@@ -199,10 +199,10 @@ h1, h2, h3 {
   gap: var(--space-2);
   transition: all var(--duration) var(--ease);
 }
-.user-option:hover {
+@media (hover: hover) { .user-option:hover {
   border-color: var(--border-strong);
   transform: translateY(-2px);
-}
+} }
 .user-option.selected {
   border-color: var(--text-primary);
   background: var(--bg-tertiary);
@@ -267,7 +267,7 @@ h1, h2, h3 {
   font-size: 0.875rem;
   transition: color var(--duration);
 }
-.btn-ghost:hover { color: var(--text-primary); }
+@media (hover: hover) { .btn-ghost:hover { color: var(--text-primary); } }
 
 /* APP */
 #screen-app {
@@ -354,7 +354,7 @@ h1, h2, h3 {
   border: 1px solid var(--border-subtle);
   transition: background var(--duration) var(--ease);
 }
-.user-badge:hover { background: var(--bg-hover); }
+@media (hover: hover) { .user-badge:hover { background: var(--bg-hover); } }
 .user-avatar {
   width: 24px; height: 24px;
   border-radius: var(--radius-full);
@@ -431,10 +431,10 @@ h1, h2, h3 {
   color: var(--text-secondary);
   transition: all var(--duration) var(--ease);
 }
-.theme-toggle:hover {
+@media (hover: hover) { .theme-toggle:hover {
   background: var(--bg-tertiary);
   color: var(--text-primary);
-}
+} }
 .theme-toggle svg { width: 18px; height: 18px; }
 
 .app-content {
@@ -462,7 +462,7 @@ h1, h2, h3 {
   padding: var(--space-5);
   transition: border-color var(--duration) var(--ease);
 }
-.card:hover { border-color: var(--border-default); }
+@media (hover: hover) { .card:hover { border-color: var(--border-default); } }
 .card-title {
   font-size: 0.75rem;
   font-weight: 500;
@@ -512,10 +512,10 @@ h1, h2, h3 {
   color: var(--text-secondary);
   transition: all var(--duration) var(--ease);
 }
-.section-add:hover {
+@media (hover: hover) { .section-add:hover {
   background: var(--bg-hover);
   color: var(--text-primary);
-}
+} }
 .section-add svg { width: 14px; height: 14px; stroke-width: 2; }
 
 .item-list {
@@ -534,10 +534,10 @@ h1, h2, h3 {
   transition: all var(--duration) var(--ease);
   cursor: pointer;
 }
-.item-row:hover {
+@media (hover: hover) { .item-row:hover {
   background: var(--bg-tertiary);
   border-color: var(--border-default);
-}
+} }
 /* Category group (parent + children) */
 .cat-group { margin-bottom: var(--space-2); }
 .cat-group-parent { border-radius: var(--radius-md) var(--radius-md) 0 0; margin-bottom: 0; border-bottom-color: transparent; }
@@ -548,7 +548,7 @@ h1, h2, h3 {
   padding: var(--space-2); border-radius: var(--radius-full);
   color: var(--text-tertiary); transition: all var(--duration); flex-shrink: 0;
 }
-.cat-add-sub-btn:hover { color: var(--text-primary); background: var(--bg-hover); }
+@media (hover: hover) { .cat-add-sub-btn:hover { color: var(--text-primary); background: var(--bg-hover); } }
 .cat-color-swatch {
   display: inline-block; width: 8px; height: 8px;
   border-radius: 50%; vertical-align: middle; margin-left: 4px;
@@ -616,7 +616,7 @@ h1, h2, h3 {
   touch-action: manipulation;
   transition: transform var(--duration) var(--ease);
 }
-.fab:hover { transform: scale(1.05); }
+@media (hover: hover) { .fab:hover { transform: scale(1.05); } }
 .fab:active { transform: scale(0.95); }
 .fab svg {
   width: 24px; height: 24px; stroke-width: 2;
@@ -656,7 +656,7 @@ h1, h2, h3 {
 .fab-menu-item:nth-child(1) { animation-delay: 40ms; }
 .fab-menu-item:nth-child(2) { animation-delay: 80ms; }
 .fab-menu-item:nth-child(3) { animation-delay: 120ms; }
-.fab-menu-item:hover { background: var(--bg-hover); transform: translateX(-2px); }
+@media (hover: hover) { .fab-menu-item:hover { background: var(--bg-hover); transform: translateX(-2px); } }
 .fab-menu-item:active { transform: scale(0.95); background: var(--bg-hover); }
 .fab-menu-icon {
   width: 32px; height: 32px;
@@ -749,11 +749,11 @@ h1, h2, h3 {
   cursor: pointer;
   transition: all var(--duration);
 }
-.show-all-btn:hover {
+@media (hover: hover) { .show-all-btn:hover {
   background: var(--bg-tertiary);
   color: var(--text-secondary);
   border-style: solid;
-}
+} }
 
 /* Category search input */
 .category-search {
@@ -798,7 +798,7 @@ h1, h2, h3 {
   position: relative;
   transition: color var(--duration) var(--ease);
 }
-.nav-item:hover { color: var(--text-secondary); }
+@media (hover: hover) { .nav-item:hover { color: var(--text-secondary); } }
 .nav-item:active { transform: scale(0.88); opacity: 0.7; }
 .nav-item.active { color: var(--text-primary); }
 .nav-item svg { width: 22px; height: 22px; stroke-width: 1.75; }
@@ -912,7 +912,7 @@ h1, h2, h3 {
   padding: 7px;
   margin: -7px -7px -7px 0;
 }
-.modal-close:hover { background: var(--bg-elevated); color: var(--text-primary); }
+@media (hover: hover) { .modal-close:hover { background: var(--bg-elevated); color: var(--text-primary); } }
 .modal-close:active { background: var(--bg-elevated); color: var(--text-primary); transform: scale(0.88); }
 .modal-close svg { width: 16px; height: 16px; }
 
@@ -989,7 +989,7 @@ h1, h2, h3 {
   transition: background var(--duration);
   gap: var(--space-2);
 }
-.picker-parent-header:hover { background: var(--bg-hover); }
+@media (hover: hover) { .picker-parent-header:hover { background: var(--bg-hover); } }
 .picker-parent-arrow { font-size: 0.75rem; margin-left: auto; display: inline-block; transition: transform var(--duration); }
 .picker-parent-arrow.open { transform: rotate(0deg); }
 .picker-parent-arrow:not(.open) { transform: rotate(-90deg); }
@@ -1623,10 +1623,10 @@ button.more-row:active { background: var(--bg-hover); }
   height: 16px;
   border-radius: 50%;
 }
-.tag-chip button:hover {
+@media (hover: hover) { .tag-chip button:hover {
   background: var(--danger);
   color: white;
-}
+} }
 .tag-suggestions {
   position: absolute;
   top: 100%;
@@ -1651,10 +1651,10 @@ button.more-row:active { background: var(--bg-hover); }
   color: var(--text-secondary);
   font-family: var(--font-mono);
 }
-.tag-suggestion:hover {
+@media (hover: hover) { .tag-suggestion:hover {
   background: var(--text-primary);
   color: var(--bg-primary);
-}
+} }
 .tx-tags {
   display: flex;
   flex-wrap: wrap;
@@ -1832,7 +1832,7 @@ button.more-row:active { background: var(--bg-hover); }
   background: var(--text-primary);
   color: var(--bg-primary);
 }
-.btn-primary:hover { opacity: 0.9; }
+@media (hover: hover) { .btn-primary:hover { opacity: 0.9; } }
 .btn-primary:active { transform: scale(0.98); }
 .btn-primary:disabled {
   opacity: 0.5;
@@ -1843,16 +1843,16 @@ button.more-row:active { background: var(--bg-hover); }
   color: var(--danger);
   border: 1px solid var(--danger);
 }
-.btn-danger:hover {
+@media (hover: hover) { .btn-danger:hover {
   background: var(--danger);
   color: white;
-}
+} }
 .btn-secondary {
   background: var(--bg-tertiary);
   color: var(--text-primary);
   border: 1px solid var(--border-default);
 }
-.btn-secondary:hover { background: var(--bg-hover); }
+@media (hover: hover) { .btn-secondary:hover { background: var(--bg-hover); } }
 
 .conn-status-row {
   display: flex;
@@ -2035,10 +2035,10 @@ button.more-row:active { background: var(--bg-hover); }
   align-items: center;
   justify-content: center;
 }
-.tx-search-clear:hover {
+@media (hover: hover) { .tx-search-clear:hover {
   background: var(--text-tertiary);
   color: var(--bg-primary);
-}
+} }
 
 /* Best to use today section */
 .best-to-use-section {
@@ -2151,7 +2151,7 @@ button.more-row:active { background: var(--bg-hover); }
 .best-card:first-child {
   padding-top: 0;
 }
-.best-card:hover { opacity: 0.85; }
+@media (hover: hover) { .best-card:hover { opacity: 0.85; } }
 .best-card.no-credit { opacity: 0.5; }
 .best-medal {
   font-size: 1.25rem;
@@ -2325,10 +2325,10 @@ button.more-row:active { background: var(--bg-hover); }
   position: relative;
   z-index: 1;
 }
-.tx-row:hover {
+@media (hover: hover) { .tx-row:hover {
   background: var(--bg-tertiary);
   border-color: var(--border-default);
-}
+} }
 /* Transações do mesmo dia coladas */
 .tx-day-rows { display: flex; flex-direction: column; }
 .tx-day-rows .tx-row { border-radius: 0; border-top-color: transparent; }
@@ -2391,10 +2391,10 @@ button.more-row:active { background: var(--bg-hover); }
   border: 1px dashed var(--border-default);
   transition: all var(--duration);
 }
-.more-options-toggle:hover {
+@media (hover: hover) { .more-options-toggle:hover {
   color: var(--text-primary);
   border-color: var(--border-strong);
-}
+} }
 .more-options-toggle svg {
   width: 14px; height: 14px;
   transition: transform var(--duration);
@@ -2462,10 +2462,10 @@ button.more-row:active { background: var(--bg-hover); }
   cursor: pointer;
   text-align: center;
 }
-.picker-item:hover {
+@media (hover: hover) { .picker-item:hover {
   background: var(--bg-tertiary);
   border-color: var(--border-default);
-}
+} }
 .picker-item.selected {
   background: var(--bg-tertiary);
   border-color: var(--text-primary);
@@ -2488,7 +2488,7 @@ button.more-row:active { background: var(--bg-hover); }
 /* Category tiles drawn with icons use rounded squares, like the More menu */
 .tx-icon:has(> .cat-svg), .item-icon:has(> .cat-svg) { border-radius: 10px; }
 /* Icon picker in the category form */
-.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; max-height: 196px; overflow-y: auto; padding: 2px; }
+.icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 6px; max-height: 136px; overflow-y: auto; padding: 2px; }
 .icon-opt { height: 40px; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: var(--bg-tertiary); color: var(--text-secondary); }
 .icon-opt.selected { background: var(--icon-pick, var(--text-primary)); color: #fff; }
 .icon-opt.auto { font-size: 0.6875rem; font-weight: 600; }
@@ -2515,10 +2515,10 @@ button.more-row:active { background: var(--bg-hover); }
   position: relative;
   overflow: hidden;
 }
-.card-item:hover {
+@media (hover: hover) { .card-item:hover {
   background: var(--bg-tertiary);
   border-color: var(--border-default);
-}
+} }
 .card-item-header {
   display: flex;
   align-items: flex-start;
@@ -2622,7 +2622,7 @@ button.more-row:active { background: var(--bg-hover); }
   flex-shrink: 0;
   transition: all var(--duration);
 }
-.invoice-back:hover { color: var(--text-primary); background: var(--bg-hover); }
+@media (hover: hover) { .invoice-back:hover { color: var(--text-primary); background: var(--bg-hover); } }
 .invoice-back svg { width: 18px; height: 18px; }
 
 .invoice-title-block { flex: 1; min-width: 0; }
@@ -2777,7 +2777,7 @@ button.more-row:active { background: var(--bg-hover); }
   flex-shrink: 0;
   transition: all var(--duration);
 }
-.installments-btn:hover { background: var(--bg-hover); }
+@media (hover: hover) { .installments-btn:hover { background: var(--bg-hover); } }
 .installments-btn:disabled { opacity: 0.3; cursor: not-allowed; }
 .installments-display {
   flex: 1;
@@ -2897,10 +2897,10 @@ button.more-row:active { background: var(--bg-hover); }
   justify-content: center;
   transition: all var(--duration);
 }
-.dash-hero-toggle:hover {
+@media (hover: hover) { .dash-hero-toggle:hover {
   background: var(--text-primary);
   color: var(--bg-primary);
-}
+} }
 .dash-hero-split {
   display: flex;
   gap: var(--space-4);
@@ -3051,10 +3051,10 @@ button.more-row:active { background: var(--bg-hover); }
   cursor: pointer;
   transition: all var(--duration);
 }
-.dash-card-summary:hover {
+@media (hover: hover) { .dash-card-summary:hover {
   background: var(--bg-tertiary);
   border-color: var(--border-default);
-}
+} }
 .dash-card-summary-header {
   display: flex;
   justify-content: space-between;
@@ -3140,7 +3140,7 @@ button.more-row:active { background: var(--bg-hover); }
   justify-content: center;
   transition: background var(--duration);
 }
-.cal-nav:hover { background: var(--bg-tertiary); }
+@media (hover: hover) { .cal-nav:hover { background: var(--bg-tertiary); } }
 .cal-weekdays {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -3181,10 +3181,10 @@ button.more-row:active { background: var(--bg-hover); }
 .cal-cell.has-events {
   cursor: pointer;
 }
-.cal-cell.has-events:hover {
+@media (hover: hover) { .cal-cell.has-events:hover {
   border-color: var(--border-default);
   background: var(--bg-tertiary);
-}
+} }
 .cal-cell.today {
   border-color: var(--text-primary);
   border-width: 2px;
@@ -3534,9 +3534,9 @@ button.more-row:active { background: var(--bg-hover); }
   gap: var(--space-2);
   transition: all var(--duration);
 }
-.move-invoice-btn:hover {
+@media (hover: hover) { .move-invoice-btn:hover {
   background: rgba(251, 191, 36, 0.15);
-}
+} }
 .move-invoice-btn svg {
   width: 14px; height: 14px;
 }
@@ -3624,7 +3624,7 @@ html { scroll-behavior: smooth; }
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v192.00</span>
+      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v192.01</span>
       <button class="theme-toggle" id="refresh-btn" aria-label="Refresh app" title="Refresh">
         <svg viewBox="0 0 24 24" fill="none">
           <path d="M21 12a9 9 0 11-3-6.7L21 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -3883,7 +3883,7 @@ html { scroll-behavior: smooth; }
           <p class="conn-footer-text">
             Credentials are stored on your device (localStorage). They aren't sent anywhere except Supabase.
           </p>
-          <div class="app-version">Version 192.00 · Dec 21, 2026</div>
+          <div class="app-version">Version 192.01 · Dec 21, 2026</div>
         </div>
       </div>
     </section>
@@ -4420,6 +4420,23 @@ function catGlyph(cat, { size = 14, fallback = '•' } = {}) {
   const key = catIconKey(cat);
   if (!key) return cat?.icon || fallback;
   return `<span class="cat-inline" style="color:${catColor(cat) || 'var(--text-secondary)'}">${iconSvg(key, size)}</span>`;
+}
+const OWNER_COLOR = { pv: 'var(--pv-color)', gigi: 'var(--gigi-color)', shared: 'var(--shared-color)' };
+const ACCOUNT_ICONS = { checking: 'landmark', savings: 'piggy-bank', cash: 'banknote', investment: 'trending-up' };
+/** Tile with any icon from CAT_ICONS (cards, accounts, recurring). */
+function iconTile(key, color, { cls = 'item-icon', solid = false, size = 18 } = {}) {
+  const c = color || 'var(--text-tertiary)';
+  const style = solid ? `background:${c};color:#fff;` : `background:color-mix(in srgb, ${c} 15%, transparent);color:${c};`;
+  return `<div class="${cls}" style="${style}">${iconSvg(key, size)}</div>`;
+}
+/** Small inline icon that inherits the text color. */
+function inlineIcon(key, size = 13) {
+  return `<span class="cat-inline">${iconSvg(key, size)}</span>`;
+}
+/** "<icon> Name" label for a card or account (name escaped). */
+function sourceLabelHtml(source, isCard) {
+  if (!source) return '— no source';
+  return `${inlineIcon(isCard ? 'credit-card' : (ACCOUNT_ICONS[source.type] || 'landmark'))} ${escapeHtml(source.name)}`;
 }
 // ─────────────────────────────────────────────────────────────────────────────
 function dotBadge(label, color) {
@@ -5800,7 +5817,7 @@ const Settings = {
     const source = isCard
       ? State.cards.find(c => c.id === s.card_id)
       : State.accounts.find(a => a.id === s.account_id);
-    const sourceLabel = source ? (isCard ? '💳 ' : '🏦 ') + source.name : '— no source';
+    const sourceLabel = sourceLabelHtml(source, isCard);
     const { parent: catParent, child: catChild } = categoryPath(s.category_id);
     const catLabel = catChild?.name || catParent?.name || null;
     const catIcon = catChild?.icon || catParent?.icon || (s.type === 'income' ? '💰' : '🔁');
@@ -5811,7 +5828,7 @@ const Settings = {
 
     return `
       <div class="item-row" data-edit-subscription="${s.id}"${inactive}>
-        ${!s.card_id && (catChild || catParent) ? catTile(catChild || catParent, { fallback: rowIcon }) : `<div class="item-icon" style="${iconStyle}">${rowIcon}</div>`}
+        ${(catChild || catParent) ? catTile(catChild || catParent, { fallback: rowIcon }) : iconTile(s.type === 'income' ? 'banknote' : 'repeat', s.type === 'income' ? 'var(--success)' : 'var(--violet-text)')}
         <div class="item-info">
           <div class="item-name">${escapeHtml(s.name)}</div>
           <div class="item-meta">
@@ -5825,7 +5842,7 @@ const Settings = {
                   ? `<span class="type-badge" style="background:color-mix(in srgb, ${FREQ_COLORS.yearly} 15%, transparent);color:${FREQ_COLORS.yearly};">↻ ${(MONTH_NAMES[Number(s.billing_month) - 1] || '').slice(0, 3)} ${s.billing_day}</span>`
                   : `<span>Day ${s.billing_day}</span>`}
             <span>·</span>
-            <span>${escapeHtml(sourceLabel)}</span>
+            <span>${sourceLabel}</span>
           </div>
           ${catLabel ? `<div class="item-meta" style="margin-top:1px;"><span class="meta-cat" style="${catColor ? `color:${catColor};` : ''}">${catIcon} ${escapeHtml(catLabel)}</span></div>` : ''}
         </div>
@@ -5838,7 +5855,7 @@ const Settings = {
     const acc = State.accounts.find(a => a.id === c.account_id);
     return `
       <div class="item-row" data-edit-card="${c.id}">
-        <div class="item-icon owner-${c.owner}">💳</div>
+        ${iconTile('credit-card', OWNER_COLOR[c.owner])}
         <div class="item-info">
           <div class="item-name">${escapeHtml(c.name)}${c.last_digits ? ` ····${escapeHtml(c.last_digits)}` : ''}</div>
           <div class="item-meta">
@@ -5861,7 +5878,7 @@ const Settings = {
       .reduce((s, t) => s + (t.type === 'income' ? (Number(t.amount) || 0) : -(Number(t.amount) || 0)), balance);
     return `
       <div class="item-row" data-edit-account="${a.id}">
-        <div class="item-icon owner-${a.owner}">${typeIcons[a.type] || '🏦'}</div>
+        ${iconTile(ACCOUNT_ICONS[a.type] || 'landmark', OWNER_COLOR[a.owner])}
         <div class="item-info">
           <div class="item-name">${escapeHtml(a.name)}</div>
           <div class="item-meta">
@@ -5871,7 +5888,7 @@ const Settings = {
           </div>
         </div>
         <div class="item-amount">${App.formatCurrency(currentBalance)}</div>
-        <button type="button" class="section-add" data-view-statement="${a.id}" title="Statement" style="background:transparent;margin-left:var(--space-2);flex-shrink:0;">📄</button>
+        <button type="button" class="section-add" data-view-statement="${a.id}" title="Statement" style="background:transparent;margin-left:var(--space-2);flex-shrink:0;color:var(--text-tertiary);">${iconSvg('file-text', 16)}</button>
       </div>
     `;
   },
@@ -6008,6 +6025,9 @@ function openCategoryForm(category = null, defaultType = 'expense', defaultParen
     iconGrid.style.setProperty('--icon-pick', parent ? (parent.color || 'var(--text-primary)') : (document.getElementById('cat-color')?.value || 'var(--text-primary)'));
   };
   pickColor();
+  // Bring the current icon into view inside the (3-row) grid
+  const selOpt = iconGrid.querySelector('.icon-opt.selected');
+  if (selOpt) iconGrid.scrollTop = selOpt.getBoundingClientRect().top - iconGrid.getBoundingClientRect().top - 2;
   iconGrid.addEventListener('click', e => {
     const opt = e.target.closest('.icon-opt');
     if (!opt) return;
@@ -6446,8 +6466,8 @@ function openSubscriptionForm(subscription = null, defaultKind = 'subscription',
       <div class="form-field">
         <label class="form-label">Pay with</label>
         <div class="payment-source-toggle" id="sub-source-toggle">
-          <button type="button" data-source="account" class="${selectedSource === 'account' ? 'active' : ''}">🏦 Account</button>
-          <button type="button" data-source="card" class="${selectedSource === 'card' ? 'active' : ''}">💳 Card</button>
+          <button type="button" data-source="account" class="${selectedSource === 'account' ? 'active' : ''}">${inlineIcon('landmark', 14)} Account</button>
+          <button type="button" data-source="card" class="${selectedSource === 'card' ? 'active' : ''}">${inlineIcon('credit-card', 14)} Card</button>
         </div>
       </div>
       <div class="form-field" id="sub-account-field" ${selectedSource !== 'account' ? 'style="display:none;"' : ''}>
@@ -7195,8 +7215,8 @@ function openTransactionForm(transaction = null) {
     <div class="form-field" id="tx-source-block">
       <label class="form-label">Pay with</label>
       <div class="payment-source-toggle" id="tx-source">
-        <button type="button" data-source="account" class="${initialSource === 'account' ? 'active' : ''}">🏦 Account</button>
-        <button type="button" data-source="card" class="${initialSource === 'card' ? 'active' : ''}">💳 Card</button>
+        <button type="button" data-source="account" class="${initialSource === 'account' ? 'active' : ''}">${inlineIcon('landmark', 14)} Account</button>
+        <button type="button" data-source="card" class="${initialSource === 'card' ? 'active' : ''}">${inlineIcon('credit-card', 14)} Card</button>
       </div>
       <div class="picker-grid" id="tx-source-picker"></div>
     </div>
@@ -8043,7 +8063,7 @@ function openRefundForm(originalTx) {
   const source = originalTx.card_id
     ? State.cards.find(c => c.id === originalTx.card_id)
     : State.accounts.find(a => a.id === originalTx.account_id);
-  const sourceLabel = source ? `${originalTx.card_id ? '💳' : '🏦'} ${source.name}` : '—';
+  const sourceLabel = source ? sourceLabelHtml(source, !!originalTx.card_id) : '—';
 
   const today = localToday();
   const defaultDesc = `Return: ${originalTx.description || ''}`.trim();
@@ -8051,7 +8071,7 @@ function openRefundForm(originalTx) {
   Modal.open('Refund', `
     <div style="margin-bottom:var(--space-3);">
       <span class="type-badge ${typeBadgeClass}">${typeBadgeLabel}</span>
-      <span style="font-size:0.75rem;color:var(--text-tertiary);margin-left:var(--space-2);">→ ${escapeHtml(sourceLabel)}</span>
+      <span style="font-size:0.75rem;color:var(--text-tertiary);margin-left:var(--space-2);">→ ${sourceLabel}</span>
     </div>
 
     <input class="amount-input" id="refund-amount" type="text" inputmode="decimal"
@@ -8286,7 +8306,7 @@ function openTransferForm(opts = null) {
     <div class="form-field">
       <label class="form-label">To</label>
       <div class="payment-source-toggle" id="tr-dest-toggle">
-        <button type="button" data-dest="account" class="${t.destType === 'account' ? 'active' : ''}">🏦 My account</button>
+        <button type="button" data-dest="account" class="${t.destType === 'account' ? 'active' : ''}">${inlineIcon('landmark', 14)} My account</button>
         <button type="button" data-dest="external" class="${t.destType === 'external' ? 'active' : ''}">👤 Someone else</button>
       </div>
       <div class="picker-grid" id="tr-to-picker" ${t.destType === 'external' ? 'style="display:none;"' : ''}></div>
@@ -9201,7 +9221,7 @@ const Insights = {
           <div class="insights-section-title" style="margin-top:var(--space-4);">By card</div>
           ${cardRows.map(({ name, owner, total }) => `
             <div class="report-card-row">
-              <div class="report-card-name">💳 ${escapeHtml(name)} ${Transactions.ownerAvatar(owner, 14)}</div>
+              <div class="report-card-name">${inlineIcon('credit-card', 14)} ${escapeHtml(name)} ${Transactions.ownerAvatar(owner, 14)}</div>
               <div class="report-card-amt">${App.formatCurrency(total)}</div>
             </div>`).join('')}
         ` : ''}
@@ -11636,7 +11656,7 @@ const Dashboard = {
         : !isPayment
           ? `<button class="upcoming-confirm" data-restore-handled="${e.id}" title="Restore">↩</button>`
           : '';
-      const icon = isSkip ? '⊘' : (isPayment ? '💳' : '✓');
+      const icon = isSkip ? '⊘' : (isPayment ? iconSvg('credit-card', 16) : '✓');
       const sign = isIncome ? '+' : '−';
       const amtClass = isIncome ? 'text-success' : 'text-danger';
       return `
@@ -11713,7 +11733,7 @@ const Dashboard = {
     const closedBadge = !isOpen ? dotBadge('Closed', 'var(--red-soft)') : '';
     return `
       <div class="upcoming-row ${this.dateOutlineClass(dueDateStr)}">
-        <div class="upcoming-icon">💳</div>
+        ${iconTile('credit-card', OWNER_COLOR[card.owner], { cls: 'upcoming-icon', size: 17 })}
         <div class="upcoming-info">
           <div class="upcoming-name"><span class="upcoming-name-text">${escapeHtml(card.name)}</span></div>
           <div class="upcoming-meta"><span style="${dateStyle}">Due ${dueDateLabel}</span></div>
@@ -11731,7 +11751,7 @@ const Dashboard = {
     const source = isCard
       ? State.cards.find(c => c.id === s.card_id)
       : State.accounts.find(a => a.id === s.account_id);
-    const sourceLabel = source ? (isCard ? '💳 ' : '🏦 ') + source.name : '— no source';
+    const sourceLabel = sourceLabelHtml(source, isCard);
     const { parent: catParent, child: catChild } = categoryPath(s.category_id);
     const icon = isCard ? '🔄' : (catChild?.icon || catParent?.icon || (isIncome ? '💰' : '🔁'));
     const sign = isIncome ? '+' : '-';
@@ -11764,10 +11784,10 @@ const Dashboard = {
 
     return `
       <div class="upcoming-row ${this.dateOutlineClass(itemDate)}">
-        ${!isCard && (catChild || catParent) ? catTile(catChild || catParent, { cls: 'upcoming-icon', fallback: icon, size: 17 }) : `<div class="upcoming-icon">${icon}</div>`}
+        ${(catChild || catParent) ? catTile(catChild || catParent, { cls: 'upcoming-icon', fallback: icon, size: 17 }) : iconTile(isIncome ? 'banknote' : 'repeat', isIncome ? 'var(--success)' : 'var(--violet-text)', { cls: 'upcoming-icon', size: 17 })}
         <div class="upcoming-info">
           <div class="upcoming-name"><span class="upcoming-name-text">${escapeHtml(s.name)}</span></div>
-          <div class="upcoming-meta">${metaDate} · ${escapeHtml(sourceLabel)}</div>
+          <div class="upcoming-meta">${metaDate} · ${sourceLabel}</div>
           ${biweeklyBadge ? `<div class="upcoming-badges">${biweeklyBadge}</div>` : ''}
         </div>
         <div class="upcoming-amount ${amountClass}">${sign}${App.formatCurrency(s.amount)}</div>
