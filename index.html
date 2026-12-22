@@ -1082,12 +1082,6 @@ input[type="date"].form-input { -webkit-appearance: none; appearance: none; }
 [data-theme="light"] .tx-summary-item,
 [data-theme="light"] .settings-group { box-shadow: var(--card-shadow); }
 [data-theme="light"] .tx-day-rows { border-radius: var(--radius-md); box-shadow: var(--card-shadow); }
-/* Highlighted dashboard card: in dark it's a lighter surface; in light, white + stronger lift */
-[data-theme="light"] .dash-card.highlight {
-  background: var(--bg-secondary);
-  border-color: var(--border-strong);
-  box-shadow: 0 2px 6px rgba(0,0,0,0.06), 0 8px 24px rgba(0,0,0,0.07);
-}
 
 /* ===== SETTINGS (root list + sections) ===== */
 .settings-back {
@@ -2924,10 +2918,6 @@ button.more-row:active { background: var(--bg-hover); }
   text-align: left;
   transition: all var(--duration);
 }
-.dash-card.highlight {
-  background: var(--bg-tertiary);
-  border-color: var(--border-default);
-}
 .dash-card-label {
   font-size: 0.625rem;
   font-weight: 500;
@@ -3611,7 +3601,7 @@ html { scroll-behavior: smooth; }
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v191.09</span>
+      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v191.10</span>
       <button class="theme-toggle" id="refresh-btn" aria-label="Refresh app" title="Refresh">
         <svg viewBox="0 0 24 24" fill="none">
           <path d="M21 12a9 9 0 11-3-6.7L21 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -3651,7 +3641,7 @@ html { scroll-behavior: smooth; }
 
       <!-- End of month + End of next month (lado a lado) -->
       <div class="dashboard-cards-row">
-        <div class="dash-card highlight fade-in" id="dash-projected" style="cursor:pointer;" title="Tap for breakdown">
+        <div class="dash-card fade-in" id="dash-projected" style="cursor:pointer;" title="Tap for breakdown">
           <div class="dash-card-label">End of <span class="dash-month-word" id="dash-projected-month">month</span></div>
           <div class="dash-card-value text-mono" id="dash-projected-value">$0.00</div>
           <div id="dash-projected-early" style="display:none;font-size:0.625rem;color:var(--amber);margin-top:3px;font-weight:500;"></div>
@@ -3875,7 +3865,7 @@ html { scroll-behavior: smooth; }
           <p class="conn-footer-text">
             Credentials are stored on your device (localStorage). They aren't sent anywhere except Supabase.
           </p>
-          <div class="app-version">Version 191.09 · Dec 21, 2026</div>
+          <div class="app-version">Version 191.10 · Dec 21, 2026</div>
         </div>
       </div>
     </section>
