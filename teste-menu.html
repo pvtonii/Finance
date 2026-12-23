@@ -16,6 +16,7 @@ html { min-height: 100%; min-height: 100dvh; background: #f2f2ee; overscroll-beh
 body { min-height: 100dvh; font-family: -apple-system, system-ui, sans-serif; background: #f2f2ee; color: #1c1c1e; line-height: 1.4; -webkit-text-size-adjust: 100%; }
 button, input { font: inherit; color: inherit; border: none; background: none; }
 #screen-app { width: 100%; display: flex; flex-direction: column; min-height: 100svh; min-height: 100dvh; }
+@media (display-mode: standalone) { html, body, #screen-app { min-height: 100lvh; } } /* the fix now in index.html */
 .app-header { display: flex; align-items: center; justify-content: space-between; padding: calc(8px + env(safe-area-inset-top)) 20px 8px; flex: 0 0 auto; }
 .app-header h1 { font-size: 1.5rem; letter-spacing: -0.02em; }
 .app-header a { color: #2563eb; text-decoration: none; padding: 8px 0 8px 12px; }
