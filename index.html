@@ -3816,7 +3816,7 @@ html { scroll-behavior: smooth; }
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v193.05</span>
+      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v193.06</span>
       <button class="theme-toggle" id="refresh-btn" aria-label="Refresh app" title="Refresh">
         <svg viewBox="0 0 24 24" fill="none">
           <path d="M21 12a9 9 0 11-3-6.7L21 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -4075,7 +4075,7 @@ html { scroll-behavior: smooth; }
           <p class="conn-footer-text">
             Credentials are stored on your device (localStorage). They aren't sent anywhere except Supabase.
           </p>
-          <div class="app-version">Version 193.05 · Dec 23, 2026</div>
+          <div class="app-version">Version 193.06 · Dec 23, 2026</div>
         </div>
       </div>
     </section>
@@ -11284,11 +11284,36 @@ const Jars = {
     Data.saveCache();
     return data;
   },
+  /** True when deposits and returns cancel out in every account, so removing them moves no balance */
+  isSettled(rows) {
+    const cents = {};
+    rows.forEach(t => {
+      cents[t.account_id] = (cents[t.account_id] || 0) + (t.type === 'expense' ? 1 : -1) * Math.round((Number(t.amount) || 0) * 100);
+    });
+    return Object.values(cents).every(c => c === 0);
+  },
+  /** Deletes an empty jar with its deposits and returns. A "Bought it!" purchase stays as a normal expense. */
   async deleteJar(id) {
+    // Read fresh rows: the other user may have added money since this screen loaded
+    const { data: rows, error: readErr } = await db.from('transactions')
+      .select('id, type, amount, account_id').eq('jar_id', id).eq('is_transfer', true);
+    if (readErr) throw readErr;
+    if (!this.isSettled(rows)) throw new Error('this jar still has money in it. Reload the app and try again.');
+    // Movements first: if the second step fails, an empty jar is left and can be deleted again
+    if (rows.length) {
+      const ids = rows.map(r => r.id);
+      const { error } = await db.from('transactions').delete().in('id', ids);
+      if (error) throw error;
+      const gone = new Set(ids);
+      State.transactions = State.transactions.filter(t => !gone.has(t.id));
+    }
     const { error } = await db.from('jars').delete().eq('id', id);
     if (error) throw error;
+    State.transactions.forEach(t => { if (t.jar_id === id) t.jar_id = null; }); // the DB does the same (on delete set null)
+    const name = this.get(id)?.name || 'Jar';
     State.jars = State.jars.filter(j => j.id !== id);
     Data.saveCache();
+    ActivityLog.record('delete', 'jar', name);
   },
   _row(extra) {
     return {
@@ -11460,7 +11485,9 @@ const Jars = {
         </div>` : ''}
       <div class="jar-section">History</div>
       ${rows.length ? `<div class="jar-list">${histRows}</div>` : `<div class="jar-empty small">${isOpen ? 'Nothing here yet. Use <b>Add money</b> or <b>+ Transfer → Jar</b>.' : 'No transfers recorded.'}</div>`}
-      ${!rows.length && isOpen ? `<button class="jar-delete" id="jar-delete">Delete jar</button>` : ''}
+      ${this.isSettled(rows)
+        ? `<button class="jar-delete" id="jar-delete">Delete jar</button>`
+        : isOpen ? `<div class="jar-note" style="text-align:center;margin-top:var(--space-4);">To delete this jar, empty it first with <b>Give up</b> or <b>Bought it!</b></div>` : ''}
     `;
 
     el.querySelector('#jar-back').addEventListener('click', () => { this.detailId = null; this.render(); window.scrollTo(0, 0); });
@@ -11469,9 +11496,16 @@ const Jars = {
     el.querySelector('#jar-bought')?.addEventListener('click', () => this.openBought(j));
     el.querySelector('#jar-giveup')?.addEventListener('click', () => this.giveUp(j));
     el.querySelector('#jar-delete')?.addEventListener('click', async () => {
-      if (!await confirmDialog(`Delete "${j.name}"?`)) return;
-      try { await this.deleteJar(j.id); this.detailId = null; this.render(); toast('Jar deleted'); }
-      catch (e) { toast('Error: ' + e.message, 'error'); }
+      const msg = `Delete "${j.name}"?`
+        + (rows.length ? ' Its deposits and returns are deleted too. Account balances stay the same.' : '')
+        + (purchase ? ' The purchase stays in your expenses.' : '');
+      if (!await confirmDialog(msg)) return;
+      try {
+        await this.deleteJar(j.id);
+        this.detailId = null;
+        toast('Jar deleted');
+      } catch (e) { toast('Error: ' + e.message, 'error'); }
+      this.render(); Transactions.render(); Dashboard.render();
     });
     el.querySelectorAll('[data-jar-return]').forEach(b => b.addEventListener('click', () => this.sendBack(j, b.dataset.jarReturn)));
   },
