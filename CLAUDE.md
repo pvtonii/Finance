@@ -44,13 +44,20 @@ Two hardcoded users: `pv` and `gigi`. User avatars use CSS classes `.pv` and `.g
 
 ## Supabase tables
 
-`users`, `categories`, `accounts`, `cards`, `transactions`, `subscriptions`, `activity_log`, `budgets`, `inbox`
+`users`, `categories`, `accounts`, `cards`, `transactions`, `subscriptions`, `activity_log`, `budgets`, `inbox`, `jars`
 
 ## Inbox (purchase alerts from Muse)
 
 - Muse (Meta's AI assistant) watches email/SMS purchase alerts and calls the Supabase Edge Function `capture` (`supabase/functions/capture/index.ts`) with a secret. The function inserts into `inbox` — it is the only thing allowed to insert there (RLS has no insert policy; the function uses the service role).
 - Table setup: `supabase/inbox.sql`. Function secret: `CAPTURE_SECRET` (never commit it). Deploy the function with Verify JWT off.
 - In the app, the `Inbox` object loads pending rows, shows a banner at the top of the Dashboard and a "To review" page under More. Review opens `openTransactionForm` prefilled with `_inboxId`; saving marks the row `confirmed`.
+
+## Jars (savings goals)
+
+- Self-contained `Jars` object + a `JARS` CSS block in `index.html`; other touch points are marked `Jars hook`. Table and columns: `supabase/jars.sql` (also lists the SQL to drop them).
+- Money goes in via + Transfer → To: Jar. A deposit is one `is_transfer` expense row with `jar_id`; "Send back" / "Give up" add `is_transfer` income rows back to the source account with `jar_ref_id` pointing at the deposit. Jar balance = deposits − returns.
+- "Bought it!" returns the jar money to its accounts, records a normal expense (with `jar_id`, counts as spending) and archives the jar (`status` bought, `closed_on`, `final_amount`). Jars are shared; `created_by` drives the PV/Gigi color.
+- Effects (Web Audio sounds, canvas fireworks) live in the same block. More → "Show Jars" (`finance_jars_enabled` in localStorage) hides the whole feature.
 
 ## Report (read-only data for Muse's monthly analysis)
 

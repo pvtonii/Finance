@@ -3619,6 +3619,142 @@ button.more-row:active { background: var(--bg-hover); }
 
 ::-webkit-scrollbar { width: 0; }
 html { scroll-behavior: smooth; }
+/* ============ JARS (savings goals) — remove with the Jars JS block ============ */
+:root { --jar-gold: #fbbf24; --jar-glass: rgba(255,255,255,0.04); }
+[data-theme="light"] { --jar-gold: #d97706; --jar-glass: rgba(255,255,255,0.75); }
+#page-jars { padding-bottom: 120px; }
+.jar-top { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-3); }
+.jar-summary { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: var(--space-2); }
+.jar-summary > div { background: var(--bg-secondary); border: 1px solid var(--border-subtle); box-shadow: var(--card-shadow, none); border-radius: 14px; padding: 10px 12px; }
+.jar-lbl { font-size: 0.6875rem; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; }
+.jar-big { font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; margin-top: 2px; }
+.jar-new-btn { align-self: flex-end; display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 7px 14px; font-size: 0.8125rem; font-weight: 600; background: var(--text-primary); color: var(--bg-primary); }
+.jar-section { font-size: 0.75rem; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; margin: var(--space-5) 4px var(--space-2); }
+.jar-card { position: relative; overflow: hidden; width: 100%; text-align: left; background: var(--bg-secondary); border: 1px solid var(--border-subtle); box-shadow: var(--card-shadow, none); border-radius: 16px; padding: 12px; display: flex; gap: 12px; align-items: center; margin-bottom: var(--space-2); }
+.jar-card:active { transform: scale(0.99); }
+.jar-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.jar-name { font-weight: 600; font-size: 0.9375rem; display: flex; align-items: center; gap: 6px; padding-right: 26px; }
+.jar-sub { font-size: 0.75rem; color: var(--text-secondary); margin-top: 2px; }
+.jar-bar { display: block; height: 6px; border-radius: 99px; background: var(--bg-tertiary); margin-top: 8px; overflow: hidden; }
+.jar-bar.big { height: 8px; margin: 10px 20px 0; }
+.jar-bar i { display: block; height: 100%; border-radius: 99px; transition: width 0.6s var(--ease-out); }
+.jar-row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; font-size: 0.75rem; color: var(--text-tertiary); }
+.jar-pct { font-weight: 700; font-family: var(--font-display); color: var(--text-secondary); }
+.jar-who { position: absolute; top: 10px; right: 10px; width: 22px; height: 22px; border-radius: 50%; color: #fff; font-size: 0.5625rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.jar-stripe { position: absolute; left: 0; top: 0; bottom: 0; width: 3px; }
+.jar-badge { font-size: 0.625rem; font-weight: 700; padding: 2px 7px; border-radius: 99px; background: color-mix(in srgb, var(--jar-gold) 18%, transparent); color: var(--jar-gold); white-space: nowrap; }
+.jar-ready { border-color: color-mix(in srgb, var(--jar-gold) 45%, transparent); }
+/* Archived: quieter */
+.jar-archived { opacity: 0.55; filter: saturate(0.4); box-shadow: none; }
+.jar-archived .jar-name { font-weight: 500; }
+.jar-dates { font-size: 0.71875rem; color: var(--text-tertiary); margin-top: 5px; }
+.jar-dur { align-self: flex-start; display: inline-block; margin-top: 6px; font-size: 0.6875rem; font-weight: 600; padding: 3px 8px; border-radius: 99px; background: var(--bg-tertiary); color: var(--text-secondary); }
+.jar-dur.big { align-self: center; font-size: 0.8125rem; padding: 5px 12px; margin-top: 10px; }
+.jar-done-ico { flex-shrink: 0; width: 52px; height: 52px; border-radius: 14px; background: var(--bg-tertiary); display: flex; align-items: center; justify-content: center; position: relative; color: var(--text-secondary); }
+.jar-done-ico.big { width: 84px; height: 84px; border-radius: 22px; }
+.jar-done-chk { position: absolute; right: -4px; bottom: -4px; width: 20px; height: 20px; border-radius: 50%; background: var(--success); color: #fff; display: flex; align-items: center; justify-content: center; border: 2px solid var(--bg-secondary); }
+.jar-done-chk.gaveup { background: var(--text-tertiary); }
+.jar-done-ico.big .jar-done-chk { width: 28px; height: 28px; }
+.jar-empty { text-align: center; color: var(--text-secondary); font-size: 0.875rem; line-height: 1.5; padding: var(--space-6) var(--space-4); display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
+.jar-empty.small { display: block; padding: var(--space-4); font-size: 0.8125rem; color: var(--text-tertiary); }
+/* Jar SVG */
+.jar-svg { display: block; flex-shrink: 0; overflow: visible; }
+.jar-lid { fill: var(--text-tertiary); opacity: 0.55; }
+.jar-glass { fill: var(--jar-glass); stroke: var(--border-strong); stroke-width: 1.5; }
+.jar-liquid { transition: transform 1s var(--ease-out); }
+.jar-wave { opacity: 0.88; animation: jarWave 3.2s linear infinite; }
+.jar-wave-back { opacity: 0.42; animation-duration: 4.6s; animation-direction: reverse; }
+@keyframes jarWave { from { transform: translateX(0); } to { transform: translateX(32px); } }
+/* Shimmer: a reflection sweeping across */
+.jar-shine { position: relative; overflow: hidden; }
+.jar-shine::after { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 45%; transform: skewX(-20deg); pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent); animation: jarShine 3.6s ease-in-out infinite; }
+@keyframes jarShine { 0% { left: -60%; } 45%, 100% { left: 130%; } }
+/* Detail */
+.jar-back { display: inline-flex; align-items: center; gap: 2px; font-size: 0.9375rem; color: var(--text-secondary); margin-bottom: var(--space-3); }
+.jar-hero { position: relative; background: var(--bg-secondary); border: 1px solid var(--border-subtle); box-shadow: var(--card-shadow, none); border-radius: 20px; padding: 18px 16px 16px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+.jar-hero-archived { opacity: 0.85; }
+.jar-hero h2 { font-family: var(--font-display); font-size: 1.375rem; margin-top: 8px; }
+.jar-hero-svg { display: flex; justify-content: center; }
+.jar-edit { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border-radius: 50%; background: var(--bg-tertiary); color: var(--text-secondary); display: flex; align-items: center; justify-content: center; z-index: 1; }
+.jar-amt { font-family: var(--font-display); font-size: 1.875rem; font-weight: 700; margin-top: 4px; }
+.jar-amt span { font-size: 1rem; color: var(--text-tertiary); font-weight: 600; }
+.jar-hero .jar-bar.big { align-self: stretch; }
+.jar-pct-line { font-size: 0.8125rem; color: var(--text-secondary); font-weight: 600; margin-top: 8px; }
+.jar-meta { font-size: 0.75rem; color: var(--text-tertiary); margin-top: 8px; }
+.jar-chip { display: inline-flex; align-items: center; gap: 4px; font-size: 0.71875rem; font-weight: 600; padding: 2px 8px 2px 3px; border-radius: 99px;
+  background: color-mix(in srgb, var(--jc) 15%, transparent); color: var(--jc); white-space: nowrap; }
+.jar-chip b { width: 16px; height: 16px; border-radius: 50%; color: #fff; font-size: 0.5rem; background: var(--jc); display: flex; align-items: center; justify-content: center; }
+.tx-meta .jar-chip { padding: 2px 8px; }
+.jar-pace { margin-top: 12px; font-size: 0.75rem; color: var(--text-secondary); background: var(--bg-tertiary); border-radius: 10px; padding: 8px 10px; align-self: stretch; }
+.jar-actions { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
+.jar-actions button { flex: 1; border-radius: 12px; padding: 11px 6px; font-size: 0.8125rem; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 5px;
+  background: var(--bg-secondary); color: var(--text-primary); border: 1px solid var(--border-subtle); box-shadow: var(--card-shadow, none); }
+.jar-actions .primary { background: var(--text-primary); color: var(--bg-primary); border-color: transparent; }
+.jar-actions .bought { background: color-mix(in srgb, var(--success) 16%, var(--bg-secondary)); color: var(--success); }
+.jar-list { background: var(--bg-secondary); border: 1px solid var(--border-subtle); box-shadow: var(--card-shadow, none); border-radius: 16px; overflow: hidden; }
+.jar-li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid var(--border-subtle); }
+.jar-li:last-child { border-bottom: none; }
+.jar-li-ic { width: 32px; height: 32px; border-radius: 10px; background: var(--bg-tertiary); display: flex; align-items: center; justify-content: center; color: var(--text-secondary); flex-shrink: 0; }
+.jar-li-t { flex: 1; min-width: 0; }
+.jar-li-t div:first-child { font-weight: 600; font-size: 0.84375rem; }
+.jar-li-t div:last-child { font-size: 0.71875rem; color: var(--text-tertiary); margin-top: 1px; }
+.jar-li-r { text-align: right; display: flex; flex-direction: column; align-items: flex-end; }
+.jar-li-v { font-weight: 700; font-size: 0.84375rem; font-family: var(--font-mono, inherit); }
+.jar-li-v.pos { color: var(--success); }
+.jar-li-v.neg { color: var(--text-tertiary); }
+.jar-undo { display: inline-flex; align-items: center; gap: 3px; font-size: 0.65625rem; font-weight: 600; color: var(--text-tertiary); margin-top: 3px; padding: 2px 0; }
+.jar-undo.muted { opacity: 0.7; font-weight: 500; }
+.jar-delete { display: block; margin: var(--space-4) auto 0; font-size: 0.8125rem; color: var(--danger); font-weight: 600; }
+.jar-note { font-size: 0.75rem; color: var(--text-tertiary); line-height: 1.45; margin-top: var(--space-2); }
+.jar-bought-head { display: flex; align-items: center; gap: 12px; margin-bottom: var(--space-3); font-size: 0.8125rem; color: var(--text-secondary); }
+.jar-bought-head b { color: var(--text-primary); font-size: 0.9375rem; }
+/* Icon chooser */
+.jar-icon-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.jar-icon-grid button { aspect-ratio: 1; border-radius: 12px; border: 1.5px solid var(--border-default); background: var(--bg-secondary); color: var(--text-secondary); display: flex; align-items: center; justify-content: center; }
+.jar-icon-grid button.sel { border-color: var(--text-primary); color: var(--text-primary); background: var(--bg-tertiary); }
+.jar-icon-grid.compact { grid-template-columns: repeat(8, 1fr); gap: 4px; margin-top: var(--space-2); }
+.jar-icon-grid.compact button { border-radius: 9px; }
+/* Transfer form: jar picker */
+.jar-pick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.jar-pick { position: relative; border: 1px solid var(--border-subtle); background: var(--bg-secondary); border-radius: var(--radius-md); padding: 8px 4px 7px; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 0.71875rem; font-weight: 600; text-align: center; }
+.jar-pick.sel { border-color: var(--text-primary); box-shadow: inset 0 0 0 1px var(--text-primary); }
+.jar-pick small { color: var(--text-tertiary); font-weight: 500; font-size: 0.625rem; }
+.jar-pick-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jar-pick-dot { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; }
+.jar-pick-new { border-style: dashed; border-color: var(--border-strong); color: var(--text-tertiary); justify-content: center; min-height: 92px; }
+.jar-inline-new { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }
+.jar-hint { font-size: 0.75rem; color: var(--text-tertiary); text-align: center; margin-top: var(--space-2); min-height: 1em; }
+/* Deposit overlay */
+.jar-fx { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--bg-primary) 45%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); opacity: 0; transition: opacity 0.25s; }
+.jar-fx.in { opacity: 1; }
+.jar-fx.out { opacity: 0; }
+.jar-fx-box { background: var(--bg-secondary); border: 1px solid var(--border-subtle); border-radius: 24px; padding: 22px 28px 18px; text-align: center; min-width: 230px; box-shadow: var(--shadow-lg); transform: scale(0.9); transition: transform 0.35s var(--ease-out); }
+.jar-fx.in .jar-fx-box { transform: scale(1); }
+.jar-fx-stage { position: relative; display: flex; justify-content: center; padding-top: 18px; }
+.jar-coin { position: absolute; top: -26px; left: 50%; width: 26px; height: 26px; margin-left: -13px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fde68a, #f59e0b 60%, #b45309); color: #7c2d12; font-weight: 800; font-size: 0.875rem; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.25); z-index: 2; opacity: 0; }
+.jar-fx.in .jar-coin { animation: jarCoin 0.75s cubic-bezier(0.5, 0, 0.75, 0) 0.1s forwards; }
+@keyframes jarCoin { 0% { opacity: 0; transform: translateY(0) rotateY(0); } 15% { opacity: 1; } 80% { opacity: 1; transform: translateY(52px) rotateY(540deg) scale(0.9); } 100% { opacity: 0; transform: translateY(66px) rotateY(720deg) scale(0.5); } }
+.jar-fx-amt { font-family: var(--font-display); font-size: 1.75rem; font-weight: 700; margin-top: 10px; }
+.jar-fx-sub { font-size: 0.8125rem; color: var(--text-secondary); margin-top: 2px; }
+.jar-fx-pct { font-size: 0.75rem; color: var(--text-tertiary); margin-top: 6px; font-weight: 600; }
+/* Goal reached overlay */
+.jar-party { position: fixed; inset: 0; z-index: 3000; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--bg-primary) 55%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); opacity: 0; transition: opacity 0.3s; }
+.jar-party.in { opacity: 1; }
+.jar-party.out { opacity: 0; }
+.jar-party-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 2; }
+.jar-party-box { position: relative; z-index: 1; width: min(310px, 86vw); background: var(--bg-secondary); border-radius: 24px; padding: 24px 20px 20px; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,0.3); border: 1px solid color-mix(in srgb, var(--jar-gold) 40%, transparent); transform: scale(0.85); transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.jar-party.in .jar-party-box { transform: scale(1); }
+.jar-party-glow { position: absolute; inset: -40%; background: radial-gradient(circle, color-mix(in srgb, var(--jar-gold) 25%, transparent), transparent 60%); pointer-events: none; }
+.jar-party-svg { display: flex; justify-content: center; animation: jarBounce 1.2s ease-in-out infinite; }
+@keyframes jarBounce { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-6px) rotate(-4deg); } 75% { transform: translateY(-6px) rotate(4deg); } }
+.jar-party h2 { font-family: var(--font-display); font-size: 1.5rem; margin-top: 10px; }
+.jar-party p { color: var(--text-secondary); font-size: 0.8125rem; margin-top: 6px; line-height: 1.45; }
+@media (prefers-reduced-motion: reduce) {
+  .jar-wave, .jar-shine::after, .jar-party-svg, .jar-fx.in .jar-coin { animation: none; }
+  .jar-liquid { transition: none; }
+}
+/* ============ end JARS ============ */
 </style>
 </head>
 <body>
@@ -3671,7 +3807,7 @@ html { scroll-behavior: smooth; }
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v192.15</span>
+      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v193.00</span>
       <button class="theme-toggle" id="refresh-btn" aria-label="Refresh app" title="Refresh">
         <svg viewBox="0 0 24 24" fill="none">
           <path d="M21 12a9 9 0 11-3-6.7L21 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -3930,7 +4066,7 @@ html { scroll-behavior: smooth; }
           <p class="conn-footer-text">
             Credentials are stored on your device (localStorage). They aren't sent anywhere except Supabase.
           </p>
-          <div class="app-version">Version 192.15 · Dec 22, 2026</div>
+          <div class="app-version">Version 193.00 · Dec 22, 2026</div>
         </div>
       </div>
     </section>
@@ -3970,6 +4106,9 @@ html { scroll-behavior: smooth; }
     </section>
     <section class="page" id="page-inbox">
       <div id="inbox-page-content"></div>
+    </section>
+    <section class="page" id="page-jars">
+      <div id="jars-page-content"></div>
     </section>
   </main>
 </div>
@@ -4051,6 +4190,11 @@ html { scroll-behavior: smooth; }
       <span class="more-row-title">Insights</span>
       <svg class="more-chev" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
+    <button class="more-row js-jars-only" data-more-go="jars">
+      <span class="more-tile" style="--c:#f59e0b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2h8v3H8z"/><path d="M7 5h10a2 2 0 0 1 2 2v12a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V7a2 2 0 0 1 2-2z"/><path d="M5 12h14"/></svg></span>
+      <span class="more-row-title">Jars</span>
+      <span class="more-row-value" id="more-jars-sub"></span><svg class="more-chev" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
   </div>
 
   <div class="more-group-label">Settings</div>
@@ -4083,6 +4227,11 @@ html { scroll-behavior: smooth; }
       <span class="more-tile" style="--c:#5e5ce6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/></svg></span>
       <span class="more-row-title">Dark mode</span>
       <button class="more-switch js-theme-switch" id="more-theme-switch" role="switch" aria-checked="true" aria-label="Dark mode"></button>
+    </div>
+    <div class="more-row">
+      <span class="more-tile" style="--c:#f59e0b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2h8v3H8z"/><path d="M7 5h10a2 2 0 0 1 2 2v12a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V7a2 2 0 0 1 2-2z"/><path d="M5 12h14"/></svg></span>
+      <span class="more-row-title">Show Jars</span>
+      <button class="more-switch" id="more-jars-switch" role="switch" aria-checked="true" aria-label="Show Jars"></button>
     </div>
     <button class="more-row" data-more-go="settings" data-more-tab="connection">
       <span class="more-tile" style="--c:#22c55e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>
@@ -4378,6 +4527,7 @@ const State = {
   subscriptions: [],
   budgets: [],
   inbox: [],        // pending purchase alerts captured by Muse (see Inbox)
+  jars: [],         // savings goals (see Jars)
 };
 
 // ── Category hierarchy helpers ────────────────────────────────────────────────
@@ -4672,6 +4822,7 @@ const Data = {
         subscriptions: State.subscriptions,
         budgets: State.budgets,
         inbox: State.inbox,
+        jars: State.jars,
       }));
     } catch (e) { /* storage full — ignore */ }
   },
@@ -4688,6 +4839,7 @@ const Data = {
       State.subscriptions = c.subscriptions || [];
       State.budgets = c.budgets || [];
       State.inbox = c.inbox || [];
+      State.jars = c.jars || [];
       return true;
     } catch (e) { return false; }
   },
@@ -4717,6 +4869,7 @@ const Data = {
       State.subscriptions = subs.data || [];
       State.budgets = budgets.data || [];
       await Inbox.load();
+      await Jars.load(); // Jars hook
       this.saveCache();
       Status.set('connected', `${State.transactions.length} transactions · ${State.cards.length} cards`);
     } catch (e) {
@@ -5540,6 +5693,7 @@ const PAGE_TITLES = {
   insights: 'Insights',
   settings: 'Settings',
   inbox: 'To review',
+  jars: 'Jars',
 };
 
 /* Animated number counter — easeOutExpo */
@@ -5558,7 +5712,7 @@ function animCounter(el, value, prefix = '', suffix = '') {
   requestAnimationFrame(step);
 }
 
-const PAGE_ORDER = ['dashboard','transactions','cards','calendar','settings','insights','inbox'];
+const PAGE_ORDER = ['dashboard','transactions','cards','calendar','settings','insights','inbox','jars'];
 let _currentPage = 'dashboard';
 
 function showPage(name) {
@@ -5582,7 +5736,7 @@ function showPage(name) {
   // Update nav active state — settings/insights both light up the "More" button
   document.querySelectorAll('.nav-item').forEach(n => {
     if (n.id === 'nav-more-btn') {
-      n.classList.toggle('active', name === 'settings' || name === 'insights' || name === 'inbox');
+      n.classList.toggle('active', name === 'settings' || name === 'insights' || name === 'inbox' || name === 'jars');
     } else {
       n.classList.toggle('active', n.dataset.page === name);
     }
@@ -5603,6 +5757,7 @@ function showPage(name) {
   if (name === 'calendar') Calendar.render();
   if (name === 'insights') Insights.render();
   if (name === 'inbox') Inbox.render();
+  if (name === 'jars') { if (prevIdx !== nextIdx) Jars.detailId = null; Jars.render(); } // Jars hook
 }
 
 function resetLoginUI() {
@@ -6957,7 +7112,7 @@ const Transactions = {
       const totalSign = dayTotal >= 0 ? '+' : '';
 
       // Filter out transfer income-sides (transferRow returns '' for them anyway, but cleaner)
-      const visibleTxs = dayTxs.filter(t => !(t.is_transfer && t.type === 'income'));
+      const visibleTxs = dayTxs.filter(t => !(t.is_transfer && t.type === 'income' && !t.jar_id));
 
       return `
         <div class="day-group">
@@ -6975,6 +7130,7 @@ const Transactions = {
   },
 
   txRow(t) {
+    if (t.jar_id && t.is_transfer) return Jars.txRow(t); // Jars hook
     // Special rendering for internal transfers
     if (t.is_transfer) {
       return this.transferRow(t);
@@ -8350,7 +8506,7 @@ function openTransferForm(opts = null) {
     description: '',
     date: today,
     owner: Auth.getSession()?.userId || 'pv',
-    destType: 'account',
+    destType: opts?.jarId && Jars.enabled() ? 'jar' : 'account', // Jars hook
     externalName: '',
   };
 
@@ -8373,9 +8529,11 @@ function openTransferForm(opts = null) {
       <label class="form-label">To</label>
       <div class="payment-source-toggle" id="tr-dest-toggle">
         <button type="button" data-dest="account" class="${t.destType === 'account' ? 'active' : ''}">${inlineIcon('landmark', 14)} My account</button>
+        ${!isEdit && Jars.enabled() ? `<button type="button" data-dest="jar" class="${t.destType === 'jar' ? 'active' : ''}">${inlineIcon('jar', 14)} Jar</button>` : ''}
         <button type="button" data-dest="external" class="${t.destType === 'external' ? 'active' : ''}">${inlineIcon('user', 14)} Someone else</button>
       </div>
-      <div class="picker-grid" id="tr-to-picker" ${t.destType === 'external' ? 'style="display:none;"' : ''}></div>
+      <div class="picker-grid" id="tr-to-picker" ${t.destType !== 'account' ? 'style="display:none;"' : ''}></div>
+      <div id="tr-jar-picker" style="${t.destType === 'jar' ? '' : 'display:none;'}"></div>
       <input class="form-input" id="tr-external-name" placeholder="e.g. John (Pix), ATM withdrawal"
              value="${escapeHtml(t.externalName || '')}"
              style="${t.destType === 'external' ? 'margin-top:var(--space-2);' : 'display:none;'}">
@@ -8436,6 +8594,8 @@ function openTransferForm(opts = null) {
       btn.classList.add('active');
       destType = btn.dataset.dest;
       document.getElementById('tr-to-picker').style.display = destType === 'account' ? '' : 'none';
+      document.getElementById('tr-jar-picker').style.display = destType === 'jar' ? '' : 'none';
+      if (destType === 'jar') mountJarPicker();
       document.getElementById('tr-external-name').style.display = destType === 'external' ? '' : 'none';
       if (destType === 'external') {
         document.getElementById('tr-external-name').style.marginTop = 'var(--space-2)';
@@ -8502,11 +8662,19 @@ function openTransferForm(opts = null) {
   }
   rerenderPickers();
 
+  // Jars hook: jar picker, mounted the first time "Jar" is chosen
+  let jarPicker = null;
+  function mountJarPicker() {
+    if (!jarPicker) jarPicker = Jars.mountPicker(document.getElementById('tr-jar-picker'), document.getElementById('tr-amount'), opts?.jarId);
+  }
+  if (destType === 'jar') mountJarPicker();
+
   attachCurrencyMask(document.getElementById('tr-amount'));
   setTimeout(() => document.getElementById('tr-amount').focus(), 300);
 
   // Save
   document.getElementById('tr-save').addEventListener('click', async () => {
+    if (destType === 'jar') Jars.unlockAudio(); // must happen inside the tap (iOS)
     const btn = document.getElementById('tr-save');
     const amountStr = document.getElementById('tr-amount').value.replace(/[^0-9.,]/g, '').replace(',', '.');
     const amount = parseFloat(amountStr);
@@ -8523,6 +8691,9 @@ function openTransferForm(opts = null) {
     if (destType === 'account') {
       if (!selectedTo) return toast('Please select destination account', 'error');
       if (selectedFrom === selectedTo) return toast('From and To must be different', 'error');
+    } else if (destType === 'jar') {
+      const jarErr = jarPicker ? jarPicker.validate() : 'Pick a jar';
+      if (jarErr) return toast(jarErr, 'error');
     } else {
       if (!externalName) return toast('Please enter who you are sending to', 'error');
     }
@@ -8531,6 +8702,17 @@ function openTransferForm(opts = null) {
     btn.innerHTML = '<span class="loading"></span>';
 
     try {
+      if (destType === 'jar') {
+        const jarId = await jarPicker.resolve();
+        const before = Jars.balance(jarId);
+        await Jars.deposit({ jarId, accountId: selectedFrom, amount, date, description });
+        Modal.close();
+        Transactions.render();
+        Dashboard.render();
+        if (_currentPage === 'jars') Jars.render();
+        Jars.afterDeposit(jarId, before, amount);
+        return;
+      }
       if (destType === 'account') {
         // Internal transfer (existing logic)
         const payload = {
@@ -10918,6 +11100,805 @@ const Inbox = {
   },
 };
 
+/* ============================================
+   JARS — savings goals (self-contained feature)
+   To remove: delete this block, the "JARS" CSS block, #page-jars, the
+   .js-jars-only rows in the More drawer, and the lines marked "Jars hook".
+   Data: table `jars` + transactions.jar_id / jar_ref_id (supabase/jars.sql).
+   ============================================ */
+Object.assign(CAT_ICONS, {
+  'headphones': '<path d="M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3"/>',
+  'watch': '<circle cx="12" cy="12" r="6"/><path d="M12 10v2l1 1"/><path d="m16.13 7.66-.81-4.05a2 2 0 0 0-2-1.61h-2.68a2 2 0 0 0-2 1.61l-.78 4.05"/><path d="m7.88 16.36.8 4a2 2 0 0 0 2 1.61h2.72a2 2 0 0 0 2-1.61l.81-4.05"/>',
+  'gem': '<path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/>',
+  'sailboat': '<path d="M22 18H2a4 4 0 0 0 4 4h12a4 4 0 0 0 4-4Z"/><path d="M21 14 10 2 3 14h18Z"/><path d="M10 2v16"/>',
+  'undo-2': '<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
+  'check': '<path d="M20 6 9 17l-5-5"/>',
+  'chevron-left': '<path d="m15 18-6-6 6-6"/>',
+  'plus': '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  'pencil': '<path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/>',
+  'jar': '<path d="M8 2h8v3H8z"/><path d="M7 5h10a2 2 0 0 1 2 2v12a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V7a2 2 0 0 1 2-2z"/><path d="M5 12h14"/>',
+});
+
+const Jars = {
+  ICON_CHOICES: ['laptop', 'smartphone', 'headphones', 'watch', 'camera', 'gamepad-2', 'tv', 'plane', 'luggage',
+    'car', 'bike', 'sailboat', 'house', 'sofa', 'gift', 'gem', 'shopping-bag', 'music', 'dog', 'graduation-cap',
+    'ticket', 'mountain', 'trophy', 'target'],
+  detailId: null,
+  _ctx: null,
+
+  // ── Settings toggle ────────────────────────────────────────────────────────
+  enabled() { return localStorage.getItem('finance_jars_enabled') !== '0'; },
+  setEnabled(on) {
+    localStorage.setItem('finance_jars_enabled', on ? '1' : '0');
+    this.applyVisibility();
+    if (!on && _currentPage === 'jars') showPage('dashboard');
+  },
+  applyVisibility() {
+    const on = this.enabled();
+    document.querySelectorAll('.js-jars-only').forEach(el => { el.style.display = on ? '' : 'none'; });
+    const sw = document.getElementById('more-jars-switch');
+    if (sw) sw.setAttribute('aria-checked', String(on));
+    const sub = document.getElementById('more-jars-sub');
+    if (sub) {
+      const n = this.openJars().length;
+      sub.textContent = n ? `${n} open` : '';
+    }
+  },
+
+  // ── Queries ────────────────────────────────────────────────────────────────
+  get(id) { return (State.jars || []).find(j => j.id === id) || null; },
+  openJars() { return (State.jars || []).filter(j => j.status === 'open'); },
+  archivedJars() {
+    return (State.jars || []).filter(j => j.status !== 'open')
+      .sort((a, b) => (b.closed_on || '').localeCompare(a.closed_on || ''));
+  },
+  /** Money movements of a jar (deposits = expense rows, returns = income rows), newest first */
+  rows(id) {
+    return State.transactions
+      .filter(t => t.jar_id === id && t.is_transfer)
+      .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.created_at || '').localeCompare(a.created_at || ''));
+  },
+  balance(id) {
+    return Math.round(this.rows(id).reduce((s, t) =>
+      s + (t.type === 'expense' ? 1 : -1) * (Number(t.amount) || 0), 0) * 100) / 100;
+  },
+  /** Total ever put in (minus what was sent back), used for archived jars */
+  saved(j) { return j.status === 'open' ? this.balance(j.id) : (Number(j.final_amount) || 0); },
+  pct(j, bal = this.balance(j.id)) {
+    const t = Number(j.target) || 0;
+    if (!t) return 0;
+    return Math.max(0, Math.min(100, Math.floor((bal / t) * 100 + 1e-9)));
+  },
+  unreturned(id) {
+    const rows = this.rows(id);
+    const returned = new Set(rows.filter(r => r.jar_ref_id).map(r => r.jar_ref_id));
+    return rows.filter(r => r.type === 'expense' && !returned.has(r.id));
+  },
+  color(u) { return u === 'gigi' ? 'var(--gigi-color)' : 'var(--pv-color)'; },
+  who(u) { return u === 'gigi' ? 'Gigi' : 'PV'; },
+  initials(u) { return u === 'gigi' ? 'G' : 'PV'; },
+  icon(j) { return CAT_ICONS[j?.icon] ? j.icon : 'target'; },
+  fmtDate(d) {
+    if (!d) return '';
+    return new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  },
+
+  /** Calendar difference → { y, m, d } */
+  diff(from, to) {
+    const a = new Date(from + 'T12:00:00'), b = new Date(to + 'T12:00:00');
+    if (b < a) return { y: 0, m: 0, d: 0 };
+    let y = b.getFullYear() - a.getFullYear();
+    let m = b.getMonth() - a.getMonth();
+    let d = b.getDate() - a.getDate();
+    if (d < 0) { m -= 1; d += new Date(b.getFullYear(), b.getMonth(), 0).getDate(); }
+    if (m < 0) { y -= 1; m += 12; }
+    return { y, m, d };
+  },
+  /** "1 year, 2 months, 5 days" */
+  duration(from, to) {
+    const { y, m, d } = this.diff(from, to);
+    const p = n => (n === 1 ? '' : 's');
+    const parts = [];
+    if (y) parts.push(`${y} year${p(y)}`);
+    if (m) parts.push(`${m} month${p(m)}`);
+    if (d) parts.push(`${d} day${p(d)}`);
+    return parts.length ? parts.join(', ') : 'Same day';
+  },
+  /** Largest unit only, for compact rows: "4 months", "6 weeks", "3 days" */
+  age(from, to = localToday()) {
+    const { y, m, d } = this.diff(from, to);
+    if (y) return `${y} year${y === 1 ? '' : 's'}`;
+    if (m) return `${m} month${m === 1 ? '' : 's'}`;
+    if (d >= 14) return `${Math.floor(d / 7)} weeks`;
+    if (d) return `${d} day${d === 1 ? '' : 's'}`;
+    return 'today';
+  },
+  /** "At your pace…" estimate, or '' when there is not enough history */
+  paceText(j) {
+    const bal = this.balance(j.id);
+    const left = (Number(j.target) || 0) - bal;
+    const days = (new Date(localToday() + 'T12:00:00') - new Date(j.started_on + 'T12:00:00')) / 864e5;
+    if (left <= 0 || bal <= 0 || days < 14) return '';
+    const perMonth = bal / (days / 30.44);
+    const months = Math.ceil(left / perMonth);
+    const when = months <= 1 ? 'about a month' : months < 24 ? `~${months} months` : `~${Math.round(months / 12)} years`;
+    return `At your pace (~${App.formatCurrency(Math.round(perMonth))}/month) you'll get there in <b>${when}</b>`;
+  },
+
+  // ── Jar drawing (SVG, liquid level by %) ─────────────────────────────────────
+  _uid: 0,
+  svg(j, size, pctOverride = null) {
+    const pct = pctOverride != null ? pctOverride : this.pct(j);
+    const done = pct >= 100;
+    const col = done ? 'var(--jar-gold)' : this.color(j.created_by);
+    const id = 'jarclip' + (this._uid++);
+    const body = 'M14 16q0-4 5-4h26q5 0 5 4v4q6 3 6 10v30q0 10-10 10H18Q8 70 8 60V30q0-7 6-10z';
+    const wave = 'M-40 14q8-4 16 0t16 0t16 0t16 0t16 0t16 0t16 0t16 0V90H-40z';
+    const off = (56 * (1 - pct / 100)).toFixed(1);
+    const light = pct > 45;
+    return `<svg class="jar-svg" width="${size}" height="${Math.round(size * 76 / 64)}" viewBox="0 0 64 76" aria-hidden="true">
+      <defs><clipPath id="${id}"><path d="${body}"/></clipPath></defs>
+      <rect x="15" y="3" width="34" height="9" rx="3" class="jar-lid"/>
+      <path d="${body}" class="jar-glass"/>
+      <g clip-path="url(#${id})">
+        <g class="jar-liquid" style="transform:translateY(${off}px)">
+          <path class="jar-wave jar-wave-back" d="${wave}" fill="${col}"/>
+          <path class="jar-wave" d="${wave}" fill="${col}"/>
+        </g>
+        <rect x="14" y="22" width="5" height="40" rx="2.5" fill="#fff" opacity=".28"/>
+      </g>
+      <g class="jar-glyph" transform="translate(20 29)" stroke="${light ? '#fff' : 'var(--text-secondary)'}" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${CAT_ICONS[this.icon(j)]}</g>
+    </svg>`;
+  },
+
+  // ── Data ───────────────────────────────────────────────────────────────────
+  async load() {
+    if (!db) return;
+    const { data, error } = await db.from('jars').select('*').order('created_at');
+    if (error) { console.warn('Jars load failed:', error.message); return; }
+    State.jars = data || [];
+  },
+  async createJar({ name, icon, target }) {
+    const row = { name, icon, target, created_by: Auth.getSession()?.userId || 'pv', started_on: localToday() };
+    const { data, error } = await db.from('jars').insert([row]).select().single();
+    if (error) throw error;
+    State.jars.push(data);
+    Data.saveCache();
+    ActivityLog.record('create', 'jar', `${name} · goal ${App.formatCurrency(target)}`);
+    return data;
+  },
+  async updateJar(id, patch) {
+    const { data, error } = await db.from('jars').update({ ...patch, updated_at: new Date().toISOString() }).eq('id', id).select().single();
+    if (error) throw error;
+    const i = State.jars.findIndex(j => j.id === id);
+    if (i >= 0) State.jars[i] = data;
+    Data.saveCache();
+    return data;
+  },
+  async deleteJar(id) {
+    const { error } = await db.from('jars').delete().eq('id', id);
+    if (error) throw error;
+    State.jars = State.jars.filter(j => j.id !== id);
+    Data.saveCache();
+  },
+  _row(extra) {
+    return {
+      card_id: null, category_id: null, is_transfer: true, transfer_group_id: null,
+      installments_total: 1, installment_number: 1,
+      owner: Auth.getSession()?.userId || 'pv', created_by: Auth.getSession()?.userId || 'pv',
+      ...extra,
+    };
+  },
+  async deposit({ jarId, accountId, amount, date, description }) {
+    const j = this.get(jarId);
+    const row = await Data.createTransaction(this._row({
+      type: 'expense', amount, date, description: description || `To jar: ${j.name}`,
+      account_id: accountId, jar_id: jarId,
+    }), { silent: true });
+    ActivityLog.record('create', 'jar deposit', `${j.name} · ${App.formatCurrency(amount)}`);
+    return row;
+  },
+  /** Sends back each given deposit to the account it came from (one income row per deposit) */
+  async returnDeposits(j, deposits, note = 'Back from jar') {
+    if (!deposits.length) return [];
+    const today = localToday();
+    const rows = deposits.map(d => this._row({
+      type: 'income', amount: d.amount, date: today, description: `${note}: ${j.name}`,
+      account_id: d.account_id, jar_id: j.id, jar_ref_id: d.id,
+    }));
+    const now = new Date().toISOString();
+    const { data, error } = await db.from('transactions').insert(rows.map(r => ({ ...r, created_at: now, updated_at: now }))).select();
+    if (error) throw error;
+    (data || []).forEach(r => State.transactions.unshift(r));
+    Data._setReady();
+    return data;
+  },
+
+  // ── Pages ──────────────────────────────────────────────────────────────────
+  openJar(id) {
+    if (document.getElementById('modal')?.classList.contains('active')) Modal.close();
+    if (_currentPage !== 'jars') showPage('jars');
+    this.detailId = id;
+    this.render();
+    window.scrollTo(0, 0);
+  },
+  render() {
+    const el = document.getElementById('jars-page-content');
+    if (!el) return;
+    const j = this.detailId ? this.get(this.detailId) : null;
+    if (j) this.renderDetail(el, j); else { this.detailId = null; this.renderList(el); }
+    this.applyVisibility();
+  },
+
+  cardHtml(j) {
+    const bal = this.balance(j.id);
+    const pct = this.pct(j, bal);
+    const done = pct >= 100;
+    const barCol = done ? 'var(--jar-gold)' : this.color(j.created_by);
+    return `
+      <button class="jar-card ${done ? 'jar-ready jar-shine' : ''}" data-jar-go="${j.id}">
+        <span class="jar-stripe" style="background:${this.color(j.created_by)}"></span>
+        ${this.svg(j, 54)}
+        <span class="jar-info">
+          <span class="jar-name">${escapeHtml(j.name)}${done ? ' <span class="jar-badge">READY 🎉</span>' : ''}</span>
+          <span class="jar-sub">${App.formatCurrency(bal)} of ${App.formatCurrency(j.target)}</span>
+          <span class="jar-bar"><i style="width:${pct}%;background:${barCol}"></i></span>
+          <span class="jar-row"><span>by ${this.who(j.created_by)} · ${this.age(j.started_on)}</span><span class="jar-pct" ${done ? 'style="color:var(--jar-gold)"' : ''}>${pct}%</span></span>
+        </span>
+        <span class="jar-who" style="background:${this.color(j.created_by)}">${this.initials(j.created_by)}</span>
+      </button>`;
+  },
+  archivedHtml(j) {
+    const bought = j.status === 'bought';
+    return `
+      <button class="jar-card jar-archived" data-jar-go="${j.id}">
+        <span class="jar-stripe" style="background:${this.color(j.created_by)}"></span>
+        <span class="jar-done-ico">${iconSvg(this.icon(j), 24)}<span class="jar-done-chk ${bought ? '' : 'gaveup'}">${iconSvg(bought ? 'check' : 'undo-2', 11)}</span></span>
+        <span class="jar-info">
+          <span class="jar-name">${escapeHtml(j.name)}</span>
+          <span class="jar-sub">${bought ? `Bought for ${App.formatCurrency(j.final_amount)} · goal ${App.formatCurrency(j.target)}` : `Gave up · ${App.formatCurrency(j.final_amount)} sent back`}</span>
+          <span class="jar-dates">Started ${this.fmtDate(j.started_on)} → ${bought ? 'Bought' : 'Ended'} ${this.fmtDate(j.closed_on)}</span>
+          <span class="jar-dur">⏱ ${this.duration(j.started_on, j.closed_on)}</span>
+        </span>
+        <span class="jar-who" style="background:${this.color(j.created_by)}">${this.initials(j.created_by)}</span>
+      </button>`;
+  },
+
+  renderList(el) {
+    const open = this.openJars();
+    const archived = this.archivedJars();
+    const total = open.reduce((s, j) => s + this.balance(j.id), 0);
+    const bought = archived.filter(j => j.status === 'bought').length;
+    // Ready jars first, then by progress
+    const sorted = [...open].sort((a, b) => this.pct(b) - this.pct(a));
+    el.innerHTML = `
+      <div class="jar-top">
+        <div class="jar-summary">
+          <div><div class="jar-lbl">In jars</div><div class="jar-big">${App.formatCurrency(total)}</div></div>
+          <div><div class="jar-lbl">Open</div><div class="jar-big">${open.length}</div></div>
+          <div><div class="jar-lbl">Bought</div><div class="jar-big">${bought}</div></div>
+        </div>
+        <button class="jar-new-btn" id="jar-new">${iconSvg('plus', 15)} New jar</button>
+      </div>
+      ${open.length ? sorted.map(j => this.cardHtml(j)).join('') : `
+        <div class="jar-empty">${this.svg({ icon: 'target', created_by: Auth.getSession()?.userId }, 64, 30)}
+          <div>No jars yet.<br>Create one, then fill it with <b>+ Transfer → Jar</b>.</div></div>`}
+      ${archived.length ? `<div class="jar-section">Archived</div>${archived.map(j => this.archivedHtml(j)).join('')}` : ''}
+    `;
+    el.querySelector('#jar-new').addEventListener('click', () => this.openForm());
+    el.querySelectorAll('[data-jar-go]').forEach(b => b.addEventListener('click', () => this.openJar(b.dataset.jarGo)));
+  },
+
+  renderDetail(el, j) {
+    const isOpen = j.status === 'open';
+    const bal = isOpen ? this.balance(j.id) : Number(j.final_amount) || 0;
+    const pct = isOpen ? this.pct(j, bal) : 100;
+    const done = isOpen && pct >= 100;
+    const col = done ? 'var(--jar-gold)' : this.color(j.created_by);
+    const rows = this.rows(j.id);
+    const returnedIds = new Set(rows.filter(r => r.jar_ref_id).map(r => r.jar_ref_id));
+    const pace = isOpen ? this.paceText(j) : '';
+    const purchase = j.status === 'bought'
+      ? State.transactions.find(t => t.jar_id === j.id && !t.is_transfer) : null;
+
+    const histRows = rows.map(t => {
+      const acc = State.accounts.find(a => a.id === t.account_id);
+      const accName = acc ? escapeHtml(acc.name) : 'Unknown account';
+      const by = this.who(t.created_by || t.owner);
+      if (t.type === 'expense') {
+        const canReturn = isOpen && !returnedIds.has(t.id);
+        return `<div class="jar-li">
+          ${iconTile(ACCOUNT_ICONS[acc?.type] || 'landmark', OWNER_COLOR[acc?.owner], { cls: 'jar-li-ic' })}
+          <div class="jar-li-t"><div>From ${accName}</div><div>${this.fmtDate(t.date)} · by ${by}</div></div>
+          <div class="jar-li-r"><div class="jar-li-v pos">+${App.formatCurrency(t.amount)}</div>
+            ${canReturn ? `<button class="jar-undo" data-jar-return="${t.id}">${iconSvg('undo-2', 11)} Send back</button>`
+              : returnedIds.has(t.id) ? `<div class="jar-undo muted">sent back</div>` : ''}</div>
+        </div>`;
+      }
+      return `<div class="jar-li">
+        <div class="jar-li-ic">${iconSvg('undo-2', 16)}</div>
+        <div class="jar-li-t"><div>Sent back to ${accName}</div><div>${this.fmtDate(t.date)} · by ${by}</div></div>
+        <div class="jar-li-r"><div class="jar-li-v neg">−${App.formatCurrency(t.amount)}</div></div>
+      </div>`;
+    }).join('');
+
+    const statusLine = isOpen
+      ? `Started ${this.fmtDate(j.started_on)} · ${this.duration(j.started_on, localToday())}`
+      : `${this.fmtDate(j.started_on)} → ${this.fmtDate(j.closed_on)} · ${this.duration(j.started_on, j.closed_on)}`;
+
+    el.innerHTML = `
+      <button class="jar-back" id="jar-back">${iconSvg('chevron-left', 18)} Jars</button>
+      <div class="jar-hero ${done ? 'jar-ready jar-shine' : ''} ${isOpen ? '' : 'jar-hero-archived'}">
+        ${isOpen ? `<button class="jar-edit" id="jar-edit" aria-label="Edit jar">${iconSvg('pencil', 15)}</button>` : ''}
+        <div class="jar-hero-svg">${isOpen ? this.svg(j, 108, pct) : `<span class="jar-done-ico big">${iconSvg(this.icon(j), 40)}<span class="jar-done-chk ${j.status === 'bought' ? '' : 'gaveup'}">${iconSvg(j.status === 'bought' ? 'check' : 'undo-2', 14)}</span></span>`}</div>
+        <h2>${escapeHtml(j.name)}</h2>
+        ${isOpen
+          ? `<div class="jar-amt">${App.formatCurrency(bal)} <span>/ ${App.formatCurrency(j.target)}</span></div>
+             <div class="jar-bar big"><i style="width:${pct}%;background:${col}"></i></div>
+             <div class="jar-pct-line" ${done ? 'style="color:var(--jar-gold)"' : ''}>${done ? 'Goal reached! 🎉' : `${pct}% · ${App.formatCurrency(Math.max(0, j.target - bal))} to go`}</div>`
+          : `<div class="jar-amt">${App.formatCurrency(bal)}</div>
+             <div class="jar-pct-line">${j.status === 'bought' ? `Bought${purchase ? ` · ${escapeHtml(purchase.description || '')}` : ''} · goal ${App.formatCurrency(j.target)}` : 'Gave up · money sent back'}</div>`}
+        <div class="jar-meta"><span class="jar-chip" style="--jc:${this.color(j.created_by)}"><b>${this.initials(j.created_by)}</b>created by ${this.who(j.created_by)}</span></div>
+        <div class="jar-meta">${statusLine}</div>
+        ${!isOpen ? `<div class="jar-dur big">⏱ ${this.duration(j.started_on, j.closed_on)}</div>` : ''}
+        ${pace ? `<div class="jar-pace">${pace}</div>` : ''}
+      </div>
+      ${isOpen ? `
+        <div class="jar-actions">
+          <button class="primary" id="jar-add">${iconSvg('plus', 15)} Add money</button>
+          <button class="bought" id="jar-bought">${iconSvg('shopping-bag', 15)} Bought it!</button>
+          <button id="jar-giveup">${iconSvg('undo-2', 15)} Give up</button>
+        </div>` : ''}
+      <div class="jar-section">History</div>
+      ${rows.length ? `<div class="jar-list">${histRows}</div>` : `<div class="jar-empty small">${isOpen ? 'Nothing here yet. Use <b>Add money</b> or <b>+ Transfer → Jar</b>.' : 'No transfers recorded.'}</div>`}
+      ${!rows.length && isOpen ? `<button class="jar-delete" id="jar-delete">Delete jar</button>` : ''}
+    `;
+
+    el.querySelector('#jar-back').addEventListener('click', () => { this.detailId = null; this.render(); window.scrollTo(0, 0); });
+    el.querySelector('#jar-edit')?.addEventListener('click', () => this.openForm(j));
+    el.querySelector('#jar-add')?.addEventListener('click', () => openTransferForm({ jarId: j.id }));
+    el.querySelector('#jar-bought')?.addEventListener('click', () => this.openBought(j));
+    el.querySelector('#jar-giveup')?.addEventListener('click', () => this.giveUp(j));
+    el.querySelector('#jar-delete')?.addEventListener('click', async () => {
+      if (!await confirmDialog(`Delete "${j.name}"?`)) return;
+      try { await this.deleteJar(j.id); this.detailId = null; this.render(); toast('Jar deleted'); }
+      catch (e) { toast('Error: ' + e.message, 'error'); }
+    });
+    el.querySelectorAll('[data-jar-return]').forEach(b => b.addEventListener('click', () => this.sendBack(j, b.dataset.jarReturn)));
+  },
+
+  // ── Actions ────────────────────────────────────────────────────────────────
+  async sendBack(j, depositId) {
+    const d = State.transactions.find(t => t.id === depositId);
+    if (!d) return;
+    const acc = State.accounts.find(a => a.id === d.account_id);
+    if (!await confirmDialog(`Send ${App.formatCurrency(d.amount)} back to ${acc?.name || 'the account'}?`, { confirmLabel: 'Send back', danger: false })) return;
+    try {
+      await this.returnDeposits(j, [d]);
+      ActivityLog.record('create', 'jar return', `${j.name} · ${App.formatCurrency(d.amount)} → ${acc?.name || '?'}`);
+      toast(`Sent back to ${acc?.name || 'account'}`);
+      this.render(); Transactions.render(); Dashboard.render();
+    } catch (e) { toast('Error: ' + e.message, 'error'); }
+  },
+
+  async giveUp(j) {
+    const bal = this.balance(j.id);
+    const msg = bal > 0
+      ? `Give up "${j.name}"? ${App.formatCurrency(bal)} goes back to the accounts it came from, and the jar is archived.`
+      : `Give up "${j.name}"? The jar is archived.`;
+    if (!await confirmDialog(msg, { confirmLabel: 'Give up' })) return;
+    try {
+      await this.returnDeposits(j, this.unreturned(j.id));
+      await this.updateJar(j.id, { status: 'gave_up', closed_on: localToday(), final_amount: bal });
+      ActivityLog.record('update', 'jar', `${j.name} · gave up · ${App.formatCurrency(bal)} sent back`);
+      toast('Jar archived, money sent back');
+      this.render(); Transactions.render(); Dashboard.render();
+    } catch (e) { toast('Error: ' + e.message, 'error'); }
+  },
+
+  /** Bought it: the jar money goes back to its accounts, the purchase is recorded
+      as a normal expense (counts as spending), and the jar is archived. */
+  openBought(j) {
+    const bal = this.balance(j.id);
+    // Default "paid with" = the account that funded the most
+    const byAcc = {};
+    this.unreturned(j.id).forEach(d => { byAcc[d.account_id] = (byAcc[d.account_id] || 0) + Number(d.amount); });
+    const topAcc = Object.entries(byAcc).sort((a, b) => b[1] - a[1])[0]?.[0] || State.accounts[0]?.id;
+    const sources = [
+      ...State.accounts.map(a => ({ v: 'a:' + a.id, label: a.name })),
+      ...State.cards.map(c => ({ v: 'c:' + c.id, label: `💳 ${c.name}` })),
+    ];
+    Modal.open('Bought it! 🎉', `
+      <div class="jar-bought-head">${this.svg(j, 44)}<div><b>${escapeHtml(j.name)}</b><div>${App.formatCurrency(bal)} saved · started ${this.fmtDate(j.started_on)}</div></div></div>
+      <div class="form-field">
+        <label class="form-label">Price paid</label>
+        <input class="amount-input" id="jb-amount" type="text" inputmode="decimal" value="${formatAmountInput(bal || j.target)}" autocomplete="off">
+      </div>
+      <div class="form-field">
+        <label class="form-label">Category</label>
+        <select class="form-input" id="jb-category"><option value="">Select a category…</option>${categoryOptionsHtml(null)}</select>
+      </div>
+      <div class="form-field">
+        <label class="form-label">Paid with</label>
+        <select class="form-input" id="jb-source">${sources.map(s => `<option value="${s.v}" ${s.v === 'a:' + topAcc ? 'selected' : ''}>${escapeHtml(s.label)}</option>`).join('')}</select>
+      </div>
+      <div class="form-field">
+        <label class="form-label">Date</label>
+        <input class="form-input" id="jb-date" type="date" value="${localToday()}">
+      </div>
+      <div class="jar-note">The ${App.formatCurrency(bal)} in the jar goes back to the accounts it came from, the purchase is recorded as an expense, and the jar is archived.</div>
+      <button class="btn btn-primary" id="jb-save" style="width:100%;margin-top:var(--space-4);">Record purchase</button>
+    `);
+    attachCurrencyMask(document.getElementById('jb-amount'));
+    document.getElementById('jb-save').addEventListener('click', async () => {
+      const btn = document.getElementById('jb-save');
+      const price = parseFloat(document.getElementById('jb-amount').value.replace(/[^0-9.,]/g, '').replace(',', '.'));
+      const categoryId = document.getElementById('jb-category').value || null;
+      const [kind, srcId] = document.getElementById('jb-source').value.split(':');
+      const date = document.getElementById('jb-date').value || localToday();
+      if (!price || price <= 0) return toast('Please enter the price', 'error');
+      if (!categoryId) return toast('Please pick a category', 'error');
+      btn.disabled = true; btn.innerHTML = '<span class="loading"></span>';
+      try {
+        const card = kind === 'c' ? State.cards.find(c => c.id === srcId) : null;
+        await this.returnDeposits(j, this.unreturned(j.id), 'Used for purchase');
+        await Data.createTransaction({
+          type: 'expense', amount: price, date, description: j.name,
+          account_id: card ? null : srcId, card_id: card ? card.id : null,
+          invoice_month: card ? Invoice.computeMonthString(date, card) : null,
+          category_id: categoryId, owner: Auth.getSession()?.userId || 'pv',
+          is_transfer: false, installments_total: 1, installment_number: 1,
+          jar_id: j.id, created_by: Auth.getSession()?.userId,
+        });
+        await this.updateJar(j.id, { status: 'bought', closed_on: date, final_amount: price });
+        ActivityLog.record('update', 'jar', `${j.name} · bought for ${App.formatCurrency(price)}`);
+        Modal.close();
+        this.render(); Transactions.render(); Dashboard.render();
+        toast(`${j.name} bought in ${this.duration(j.started_on, date)} 🎉`);
+        this.celebrate(this.get(j.id), { bought: true });
+      } catch (e) {
+        toast('Error: ' + e.message, 'error');
+        btn.disabled = false; btn.textContent = 'Record purchase';
+      }
+    });
+  },
+
+  /** New / edit jar */
+  openForm(j = null) {
+    const isEdit = !!j;
+    let icon = j?.icon || 'target';
+    Modal.open(isEdit ? 'Edit jar' : 'New jar', `
+      <div class="form-field">
+        <label class="form-label">What are you saving for?</label>
+        <input class="form-input" id="jf-name" placeholder="e.g. MacBook Pro, Lisbon trip" value="${escapeHtml(j?.name || '')}" autocomplete="off">
+      </div>
+      <div class="form-field">
+        <label class="form-label">Goal</label>
+        <input class="amount-input" id="jf-target" type="text" inputmode="decimal" placeholder="$0.00" value="${j ? formatAmountInput(j.target) : ''}" autocomplete="off">
+      </div>
+      <div class="form-field">
+        <label class="form-label">Icon</label>
+        <div class="jar-icon-grid" id="jf-icons">${this.ICON_CHOICES.map(k => `<button type="button" data-icon="${k}" class="${k === icon ? 'sel' : ''}">${iconSvg(k, 20)}</button>`).join('')}</div>
+      </div>
+      <button class="btn btn-primary" id="jf-save" style="width:100%;margin-top:var(--space-4);">${isEdit ? 'Save' : 'Create jar'}</button>
+    `);
+    attachCurrencyMask(document.getElementById('jf-target'));
+    document.querySelectorAll('#jf-icons button').forEach(b => b.addEventListener('click', () => {
+      icon = b.dataset.icon;
+      document.querySelectorAll('#jf-icons button').forEach(x => x.classList.toggle('sel', x === b));
+    }));
+    if (!isEdit) setTimeout(() => document.getElementById('jf-name')?.focus(), 300);
+    document.getElementById('jf-save').addEventListener('click', async () => {
+      const name = document.getElementById('jf-name').value.trim();
+      const target = parseFloat(document.getElementById('jf-target').value.replace(/[^0-9.,]/g, '').replace(',', '.'));
+      if (!name) return toast('Give the jar a name', 'error');
+      if (!target || target <= 0) return toast('Please enter a goal', 'error');
+      try {
+        if (isEdit) {
+          await this.updateJar(j.id, { name, icon, target });
+          ActivityLog.record('update', 'jar', `${name} · goal ${App.formatCurrency(target)}`);
+          toast('Jar updated');
+        } else {
+          const row = await this.createJar({ name, icon, target });
+          this.detailId = row.id;
+          toast('Jar created 🫙');
+        }
+        Modal.close();
+        if (_currentPage === 'jars') this.render(); else this.openJar(this.detailId);
+      } catch (e) { toast('Error: ' + e.message, 'error'); }
+    });
+  },
+
+  // ── Transfer form integration ──────────────────────────────────────────────
+  /** Renders the jar picker (plus an inline "new jar") inside the transfer form. */
+  mountPicker(gridEl, amountEl, initialId) {
+    const state = { selected: initialId || this.openJars()[0]?.id || null, creating: !this.openJars().length, icon: 'target' };
+    const amount = () => parseFloat((amountEl.value || '').replace(/[^0-9.,]/g, '').replace(',', '.')) || 0;
+    const draw = () => {
+      const jars = this.openJars();
+      gridEl.innerHTML = `
+        <div class="jar-pick-grid">
+          ${jars.map(j => {
+            const bal = this.balance(j.id);
+            return `<button type="button" class="jar-pick ${!state.creating && j.id === state.selected ? 'sel' : ''}" data-pick="${j.id}">
+              <span class="jar-pick-dot" style="background:${this.color(j.created_by)}"></span>
+              ${this.svg(j, 38)}
+              <span class="jar-pick-name">${escapeHtml(j.name)}</span>
+              <small>${this.pct(j, bal)}% · ${App.formatCurrency(Math.max(0, j.target - bal))} left</small>
+            </button>`;
+          }).join('')}
+          <button type="button" class="jar-pick jar-pick-new ${state.creating ? 'sel' : ''}" data-pick="__new">${iconSvg('plus', 18)}<span class="jar-pick-name">New jar</span></button>
+        </div>
+        <div class="jar-inline-new" style="${state.creating ? '' : 'display:none;'}">
+          <input class="form-input" id="tr-jar-name" placeholder="New jar name, e.g. MacBook Pro" autocomplete="off">
+          <input class="form-input" id="tr-jar-target" type="text" inputmode="decimal" placeholder="Goal $0.00" autocomplete="off">
+          <div class="jar-icon-grid compact" id="tr-jar-icons">${this.ICON_CHOICES.map(k => `<button type="button" data-icon="${k}" class="${k === state.icon ? 'sel' : ''}">${iconSvg(k, 17)}</button>`).join('')}</div>
+        </div>
+        <div class="jar-hint" id="tr-jar-hint"></div>`;
+      gridEl.querySelectorAll('[data-pick]').forEach(b => b.addEventListener('click', () => {
+        if (b.dataset.pick === '__new') state.creating = true;
+        else { state.creating = false; state.selected = b.dataset.pick; }
+        draw();
+      }));
+      gridEl.querySelectorAll('#tr-jar-icons button').forEach(b => b.addEventListener('click', () => {
+        state.icon = b.dataset.icon;
+        gridEl.querySelectorAll('#tr-jar-icons button').forEach(x => x.classList.toggle('sel', x === b));
+      }));
+      const tgt = gridEl.querySelector('#tr-jar-target');
+      if (tgt) attachCurrencyMask(tgt);
+      hint();
+    };
+    const hint = () => {
+      const h = gridEl.querySelector('#tr-jar-hint');
+      if (!h) return;
+      const j = state.creating ? null : this.get(state.selected);
+      const a = amount();
+      if (!j || !a) { h.textContent = ''; return; }
+      const before = this.pct(j);
+      const after = this.pct(j, this.balance(j.id) + a);
+      h.innerHTML = after >= 100 && before < 100
+        ? `This fills <b>${escapeHtml(j.name)}</b>! 🎉`
+        : `<b>${escapeHtml(j.name)}</b> goes to <b>${after}%</b> with this transfer ✨`;
+    };
+    amountEl.addEventListener('input', hint);
+    draw();
+    return {
+      /** Returns the jar id to deposit into, creating the inline jar if needed. */
+      async resolve() {
+        if (!state.creating) return state.selected;
+        const name = gridEl.querySelector('#tr-jar-name').value.trim();
+        const target = parseFloat(gridEl.querySelector('#tr-jar-target').value.replace(/[^0-9.,]/g, '').replace(',', '.'));
+        if (!name) throw new Error('Give the new jar a name');
+        if (!target || target <= 0) throw new Error('Enter a goal for the new jar');
+        const row = await Jars.createJar({ name, icon: state.icon, target });
+        return row.id;
+      },
+      validate() {
+        if (state.creating) {
+          if (!gridEl.querySelector('#tr-jar-name').value.trim()) return 'Give the new jar a name';
+          const t = parseFloat(gridEl.querySelector('#tr-jar-target').value.replace(/[^0-9.,]/g, '').replace(',', '.'));
+          if (!t || t <= 0) return 'Enter a goal for the new jar';
+          return null;
+        }
+        return state.selected ? null : 'Pick a jar';
+      },
+    };
+  },
+
+  /** Row in Activity / Calendar lists for a jar deposit or return */
+  txRow(t) {
+    const j = this.get(t.jar_id);
+    const acc = State.accounts.find(a => a.id === t.account_id);
+    const accChip = acc ? `<span class="owner-tag ${acc.owner}">${escapeHtml(acc.name)}</span>` : '<span class="text-tertiary">?</span>';
+    const jarChip = `<span class="jar-chip" style="--jc:${this.color(j?.created_by)}">${inlineIcon(this.icon(j), 11)} ${escapeHtml(j?.name || 'Jar')}</span>`;
+    const isIn = t.type === 'expense';
+    return `
+      <div class="tx-swipe-wrap">
+        <div class="tx-row" data-jar-open="${t.jar_id}">
+          ${iconTile('jar', j ? this.color(j.created_by) : 'var(--info)', { cls: 'tx-icon' })}
+          <div class="tx-info">
+            <div class="tx-meta" style="font-size:0.875rem;color:var(--text-primary);font-weight:500;margin-bottom:3px;">
+              ${isIn ? accChip : jarChip}<span style="color:var(--text-tertiary);">→</span>${isIn ? jarChip : accChip}
+            </div>
+            <div class="tx-meta">
+              <span class="transfer-badge" style="background:color-mix(in srgb, var(--jar-gold) 16%, transparent);color:var(--jar-gold);">🫙 ${isIn ? 'Jar' : 'Back from jar'}</span>
+              <span>·</span>
+              <span class="meta-by">by ${Transactions.ownerAvatar(t.created_by || t.owner, 12)}</span>
+            </div>
+          </div>
+          <div class="tx-amount transfer">${App.formatCurrency(t.amount)}</div>
+        </div>
+      </div>`;
+  },
+
+  // ── Effects: sound ─────────────────────────────────────────────────────────
+  /** Must run inside a tap (iOS only lets audio start from a user gesture). */
+  unlockAudio() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this._ctx = this._ctx || new AC();
+      if (this._ctx.state === 'suspended') this._ctx.resume();
+      const b = this._ctx.createBuffer(1, 1, 22050);
+      const s = this._ctx.createBufferSource();
+      s.buffer = b; s.connect(this._ctx.destination); s.start(0);
+    } catch (e) { /* no audio */ }
+  },
+  _tone(freq, at, dur, { type = 'triangle', vol = 0.12 } = {}) {
+    const c = this._ctx; if (!c) return;
+    const t0 = c.currentTime + at;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t0); o.stop(t0 + dur + 0.05);
+  },
+  _pop(at, vol = 0.18) {
+    const c = this._ctx; if (!c) return;
+    const len = Math.floor(c.sampleRate * 0.35);
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+    const s = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter();
+    f.type = 'lowpass'; f.frequency.value = 1800;
+    s.buffer = buf; g.gain.value = vol;
+    s.connect(f); f.connect(g); g.connect(c.destination);
+    s.start(c.currentTime + at);
+  },
+  soundCoin() { this._tone(988, 0, 0.09, { type: 'square', vol: 0.06 }); this._tone(1319, 0.08, 0.45, { type: 'square', vol: 0.06 }); },
+  soundChime() { [1047, 1319, 1568, 2093].forEach((f, i) => this._tone(f, 0.12 + i * 0.09, 0.6, { vol: 0.08 })); },
+  soundFanfare() {
+    [[523, 0], [659, 0.14], [784, 0.28], [1047, 0.42]].forEach(([f, t]) => this._tone(f, t, 0.3, { type: 'square', vol: 0.05 }));
+    [523, 659, 784, 1047].forEach(f => this._tone(f, 0.62, 1.4, { vol: 0.07 }));
+    [0.9, 1.3, 1.8, 2.3, 2.9].forEach(t => this._pop(t, 0.12));
+  },
+
+  // ── Effects: visuals ───────────────────────────────────────────────────────
+  reducedMotion() { return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches; },
+
+  /** After a deposit: jar fills up, coin drops in, number counts up; bigger party at milestones */
+  afterDeposit(jarId, before, amount) {
+    const j = this.get(jarId);
+    if (!j) return;
+    const after = Math.round((before + amount) * 100) / 100;
+    const p0 = this.pct(j, before), p1 = this.pct(j, after);
+    if (p1 >= 100 && p0 < 100) return this.celebrate(j);
+    const milestone = [25, 50, 75].find(m => p0 < m && p1 >= m);
+    this.soundCoin();
+    if (milestone) this.soundChime();
+
+    const fx = document.createElement('div');
+    fx.className = 'jar-fx';
+    fx.innerHTML = `
+      <div class="jar-fx-box ${milestone ? 'jar-shine' : ''}">
+        <div class="jar-fx-stage"><span class="jar-coin">$</span>${this.svg(j, 96, p0)}</div>
+        <div class="jar-fx-amt" id="jar-fx-amt">${App.formatCurrency(before)}</div>
+        <div class="jar-fx-sub">${milestone ? `${milestone}% of the way! ✨` : `+${App.formatCurrency(amount)} in ${escapeHtml(j.name)}`}</div>
+        <div class="jar-fx-pct">${p1}% of ${App.formatCurrency(j.target)}</div>
+      </div>`;
+    document.body.appendChild(fx);
+    const close = () => { fx.classList.add('out'); setTimeout(() => fx.remove(), 300); };
+    fx.addEventListener('click', close);
+    requestAnimationFrame(() => {
+      fx.classList.add('in');
+      const liquid = fx.querySelector('.jar-liquid');
+      setTimeout(() => { if (liquid) liquid.style.transform = `translateY(${(56 * (1 - p1 / 100)).toFixed(1)}px)`; }, 450);
+      this.countUp(fx.querySelector('#jar-fx-amt'), before, after, 900, 450);
+    });
+    setTimeout(close, milestone ? 2600 : 2000);
+  },
+  countUp(el, from, to, ms, delay = 0) {
+    if (!el) return;
+    setTimeout(() => {
+      const t0 = performance.now();
+      const step = now => {
+        const k = Math.min(1, (now - t0) / ms);
+        const e = 1 - Math.pow(1 - k, 3);
+        el.textContent = App.formatCurrency(from + (to - from) * e);
+        if (k < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    }, delay);
+  },
+
+  /** Goal reached (or bought): fireworks + confetti + fanfare */
+  celebrate(j, { bought = false } = {}) {
+    if (!j) return;
+    this.soundFanfare();
+    const bal = bought ? Number(j.final_amount) : this.balance(j.id);
+    const ov = document.createElement('div');
+    ov.className = 'jar-party';
+    ov.innerHTML = `
+      <canvas class="jar-party-canvas"></canvas>
+      <div class="jar-party-box jar-shine">
+        <div class="jar-party-glow"></div>
+        <div style="position:relative">
+          <div class="jar-party-svg">${this.svg(j, 100, 100)}</div>
+          <h2>${bought ? 'You bought it! 🛍️' : 'Goal reached! 🎉'}</h2>
+          <p><b>${escapeHtml(j.name)}</b> ${bought ? `for ${App.formatCurrency(bal)}` : `is full: ${App.formatCurrency(bal)}`}<br>
+            in ${this.duration(j.started_on, bought ? j.closed_on : localToday())}</p>
+          <button class="btn btn-primary" style="width:100%;margin-top:var(--space-4);">Awesome!</button>
+        </div>
+      </div>`;
+    document.body.appendChild(ov);
+    let stop = () => {};
+    const close = () => { stop(); ov.classList.add('out'); setTimeout(() => ov.remove(), 300); };
+    ov.querySelector('button').addEventListener('click', close);
+    requestAnimationFrame(() => ov.classList.add('in'));
+    if (!this.reducedMotion()) stop = this.fireworks(ov.querySelector('canvas'));
+  },
+
+  /** Canvas fireworks + falling confetti; returns a stop function */
+  fireworks(canvas, ms = 5000) {
+    const dpr = window.devicePixelRatio || 1;
+    const W = window.innerWidth, H = window.innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    const COLS = ['#fbbf24', '#60a5fa', '#f472b6', '#30d158', '#a78bfa', '#ff9f0a', '#ffffff'];
+    const sparks = [], rockets = [], confetti = [];
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const launch = () => rockets.push({ x: rnd(W * 0.15, W * 0.85), y: H, vy: rnd(-11, -8.5), vx: rnd(-1, 1), c: COLS[Math.floor(Math.random() * 6)] });
+    const burst = (x, y, c) => {
+      const n = 70;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2, s = rnd(1.5, 5.5);
+        sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: rnd(50, 80), max: 80, c: Math.random() < 0.2 ? '#fff' : c, r: rnd(1.4, 2.6) });
+      }
+    };
+    for (let i = 0; i < 120; i++) {
+      confetti.push({ x: rnd(0, W), y: rnd(-H, -10), vy: rnd(1.6, 3.4), sw: rnd(0, 6.28), w: rnd(6, 10), h: rnd(3, 6), rot: rnd(0, 6.28), vr: rnd(-0.15, 0.15), c: COLS[i % 6] });
+    }
+    const t0 = performance.now();
+    const schedule = [0, 350, 800, 1300, 1800, 2400, 3000];
+    let next = 0, raf = 0, stopped = false;
+    const frame = now => {
+      if (stopped) return;
+      const el = now - t0;
+      while (next < schedule.length && el >= schedule[next]) { launch(); if (next % 2) launch(); next++; }
+      ctx.clearRect(0, 0, W, H);
+      for (let i = rockets.length - 1; i >= 0; i--) {
+        const r = rockets[i];
+        r.x += r.vx; r.y += r.vy; r.vy += 0.14;
+        ctx.fillStyle = r.c; ctx.globalAlpha = 1;
+        ctx.beginPath(); ctx.arc(r.x, r.y, 2.4, 0, 6.28); ctx.fill();
+        if (r.vy >= -1.2) { burst(r.x, r.y, r.c); rockets.splice(i, 1); }
+      }
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.x += s.vx; s.y += s.vy; s.vx *= 0.97; s.vy = s.vy * 0.97 + 0.07; s.life--;
+        if (s.life <= 0) { sparks.splice(i, 1); continue; }
+        ctx.globalAlpha = Math.min(1, s.life / 40);
+        ctx.fillStyle = s.c;
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.28); ctx.fill();
+      }
+      const fade = el > ms - 800 ? Math.max(0, (ms - el) / 800) : 1;
+      confetti.forEach(p => {
+        p.y += p.vy; p.sw += 0.05; p.rot += p.vr;
+        const x = p.x + Math.sin(p.sw) * 18;
+        ctx.save(); ctx.globalAlpha = 0.9 * fade; ctx.translate(x, p.y); ctx.rotate(p.rot);
+        ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.sw * 2)) + 1);
+        ctx.restore();
+      });
+      ctx.globalAlpha = 1;
+      if (el < ms || sparks.length) raf = requestAnimationFrame(frame);
+      else ctx.clearRect(0, 0, W, H);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => { stopped = true; cancelAnimationFrame(raf); };
+  },
+};
+
+// Tapping a jar row anywhere (Activity, Calendar) opens that jar
+document.addEventListener('click', e => {
+  const row = e.target.closest('[data-jar-open]');
+  if (row) Jars.openJar(row.dataset.jarOpen);
+});
+/* ============ end JARS ============ */
+
 const Dashboard = {
   /** Returns a CSS class for an upcoming-row's outline based on its date vs today */
   dateOutlineClass(dateStr) {
@@ -12072,6 +13053,7 @@ const moreBtn = document.getElementById('nav-more-btn');
 const moreOverlay = document.getElementById('more-overlay');
 const moreDrawer = document.getElementById('more-drawer');
 function refreshMoreDrawer() {
+  Jars.applyVisibility(); // Jars hook
   const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   set('more-count-categories', State.categories.length || '');
   set('more-count-accounts', State.accounts.length || '');
@@ -12100,6 +13082,8 @@ document.querySelectorAll('.js-theme-switch').forEach(sw => sw.addEventListener(
   App.toggleTheme();
   syncThemeSwitches();
 }));
+document.getElementById('more-jars-switch')?.addEventListener('click', () => Jars.setEnabled(!Jars.enabled())); // Jars hook
+Jars.applyVisibility();
 document.querySelectorAll('[data-more-go]').forEach(btn => {
   btn.addEventListener('click', () => {
     const target = btn.dataset.moreGo;
