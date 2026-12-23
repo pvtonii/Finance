@@ -22,7 +22,14 @@ button, input { font: inherit; color: inherit; border: none; background: none; }
 .app-content { max-width: 480px; margin: 0 auto; width: 100%; flex: 1; padding: 6px 20px calc(150px + env(safe-area-inset-bottom)); }
 .main { width: 100%; height: 44px; border-radius: 12px; background: #1c1c1e; color: #fff; font-weight: 600; }
 .lbl { font-size: 0.75rem; color: #6b6b70; margin: 10px 0 5px; }
-.fixes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.row { display: grid; grid-template-columns: 2fr 1fr; gap: 6px; }
+.row .ghost { height: 44px; border-radius: 12px; background: #fff; border: 1px solid #dcdcd6; font-weight: 600; }
+.fixes { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; }
+.fixes button.on { background: #fee2e2; border-color: #dc2626; }
+#live { background: #1c1c1e; color: #fff; border-radius: 10px; padding: 6px 10px; margin: 8px 0; font-size: 0.75rem; font-variant-numeric: tabular-nums; height: 46px; overflow: hidden; }
+#live b { color: #fca5a5; }
+.tap { position: fixed; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%; background: rgba(220,38,38,.35); border: 3px solid #dc2626; z-index: 999; pointer-events: none; animation: tap 800ms ease-out forwards; }
+@keyframes tap { 0% { transform: scale(.4); opacity: 1; } 60% { opacity: 1; } 100% { transform: scale(1.3); opacity: 0; } }
 .fixes button { min-height: 44px; border-radius: 12px; background: #fff; border: 1px solid #dcdcd6; font-size: 0.8125rem; font-weight: 600; padding: 4px; }
 .fixes small { display: block; font-weight: 400; font-size: 0.6875rem; color: #6b6b70; }
 table { width: 100%; border-collapse: collapse; font-size: 0.6875rem; font-variant-numeric: tabular-nums; background: #fff; border-radius: 10px; overflow: hidden; }
@@ -46,14 +53,17 @@ td.diff { color: #dc2626; font-weight: 700; }
 <div id="screen-app">
   <header class="app-header"><h1>Teste do menu</h1><a href="./index.html">Voltar</a></header>
   <main class="app-content">
-    <button class="main" id="open">1. Abrir formulário</button>
-    <div class="lbl">2. Se o menu subiu, toque em uma correção:</div>
+    <div class="row"><button class="main" id="open">Abrir formulário</button><button class="ghost" id="reset">Limpar</button></div>
+    <div class="lbl">Se o menu está alto, toque em uma correção:</div>
     <div class="fixes" id="fixes">
       <button data-fix="A">A<small>esticar rápido</small></button>
       <button data-fix="B">B<small>esticar e segurar</small></button>
       <button data-fix="C">C<small>reiniciar a tela</small></button>
       <button data-fix="D">D<small>descer o menu</small></button>
+      <button data-fix="E">E<small>altura fixa</small></button>
+      <button data-fix="F">F<small>altura fixa +1</small></button>
     </div>
+    <div id="live"></div>
     <div class="lbl" id="status">Medidas da tela (em vermelho: mudou)</div>
     <table id="table"></table>
   </main>
@@ -115,7 +125,6 @@ function snap(name) { cols[name] = measure(); render(); }
 /* Same open/close steps as Modal in index.html */
 let savedY = 0;
 function openModal() {
-  nav.style.bottom = fab.style.bottom = ''; // undo fix D
   lastFix = ''; cols['Teclado'] = cols['Fechou'] = cols['Correção'] = null;
   $('amount').value = '';
   $('overlay').classList.add('active');
@@ -144,6 +153,18 @@ $('save').addEventListener('click', () => setTimeout(closeModal, 500)); // the a
 
 const root = document.documentElement;
 const jump = y => scrollTo({ top: y, behavior: 'instant' });
+let timers = [];
+const later = (fn, ms) => timers.push(setTimeout(fn, ms));
+const shell = $('screen-app');
+const viewportMeta = document.querySelector('meta[name="viewport"]'), viewportContent = viewportMeta.content;
+function clearFixes() {
+  timers.forEach(clearTimeout); timers = [];
+  root.style.minHeight = document.body.style.minHeight = shell.style.minHeight = '';
+  nav.style.bottom = fab.style.bottom = '';
+  viewportMeta.content = viewportContent;
+  document.querySelectorAll('.fixes .on').forEach(b => b.classList.remove('on'));
+}
+const fixHeight = px => { root.style.minHeight = document.body.style.minHeight = shell.style.minHeight = px + 'px'; };
 const FIXES = {
   // Taller than the ~62pt that go missing, for two frames
   A() {
@@ -154,13 +175,12 @@ const FIXES = {
   // Same idea, held long enough for iOS to lay out again, without scrolling
   B() {
     root.style.minHeight = 'calc(100lvh + 1000px)';
-    setTimeout(() => { root.style.minHeight = ''; }, 400);
+    later(() => { root.style.minHeight = ''; }, 1500);
   },
   // Make iOS recompute the viewport from the meta tag
   C() {
-    const m = document.querySelector('meta[name="viewport"]'), v = m.content;
-    m.content = v.replace('viewport-fit=cover', 'viewport-fit=auto');
-    setTimeout(() => { m.content = v; }, 100);
+    viewportMeta.content = viewportContent.replace('viewport-fit=cover', 'viewport-fit=auto');
+    later(() => { viewportMeta.content = viewportContent; }, 100);
   },
   // Don't reset anything: push the menu down by the missing height
   D() {
@@ -168,17 +188,43 @@ const FIXES = {
     nav.style.bottom = `calc(env(safe-area-inset-bottom) - ${missing}px)`;
     fab.style.bottom = `calc(env(safe-area-inset-bottom) + 76px - ${missing}px)`;
   },
+  // Permanent: page as tall as the physical screen, whatever height iOS reports
+  E() { fixHeight(screen.height); },
+  // Same, 1px taller, so the page always scrolls a hair
+  F() { fixHeight(screen.height + 1); },
 };
 $('fixes').addEventListener('click', e => {
   const b = e.target.closest('[data-fix]');
   if (!b) return;
+  clearFixes();
   lastFix = b.dataset.fix;
+  b.classList.add('on');
+  note(lastFix + ' ' + b.querySelector('small').textContent);
   FIXES[lastFix]();
-  setTimeout(() => {
+  later(() => {
     snap('Correção');
-    $('status').textContent = 'Correção ' + lastFix + ' aplicada. O menu desceu?';
-  }, 1000);
+    $('status').textContent = 'Correção ' + lastFix + ' aplicada. O menu está no lugar?';
+  }, 2500);
 });
+$('reset').addEventListener('click', () => { clearFixes(); lastFix = ''; cols['Correção'] = null; jump(0); render(); note('Limpar'); });
+
+/* For screen recordings: a red circle on every touch and a live readout */
+let lastTap = 'nenhum', tapAt = 0;
+function note(t) { lastTap = t; tapAt = performance.now(); }
+$('open').addEventListener('click', () => note('Abrir formulário'));
+$('save').addEventListener('click', () => note('Salvar'));
+addEventListener('pointerdown', e => {
+  const c = document.createElement('div');
+  c.className = 'tap';
+  c.style.left = e.clientX + 'px'; c.style.top = e.clientY + 'px';
+  document.body.appendChild(c);
+  setTimeout(() => c.remove(), 850);
+}, true);
+setInterval(() => {
+  const ago = tapAt ? ' há ' + ((performance.now() - tapAt) / 1000).toFixed(1) + 's' : '';
+  $('live').innerHTML = 'Toque: <b>' + lastTap + '</b>' + ago + '<br>tela ' + screen.height + ' · inner ' + innerHeight +
+    ' · menu ' + Math.round(nav.getBoundingClientRect().bottom) + ' · página ' + root.scrollHeight + ' · rolagem ' + Math.round(scrollY);
+}, 100);
 
 render();
 setTimeout(() => snap('Início'), 500);
