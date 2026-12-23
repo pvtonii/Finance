@@ -3721,7 +3721,7 @@ html { scroll-behavior: smooth; }
 /* Icon chooser */
 .jar-icon-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
 .jar-icon-grid button { aspect-ratio: 1; border-radius: 12px; border: 1.5px solid var(--border-default); background: var(--bg-secondary); color: var(--text-secondary); display: flex; align-items: center; justify-content: center; }
-.jar-icon-grid button.sel { border-color: var(--text-primary); color: var(--text-primary); background: var(--bg-tertiary); }
+.jar-icon-grid button.sel { border-color: var(--text-primary); color: var(--text-primary); } /* same selected look as .picker-item: outline only */
 .jar-icon-grid.compact { grid-template-columns: repeat(8, 1fr); gap: 4px; margin-top: var(--space-2); }
 .jar-icon-grid.compact button { border-radius: 9px; }
 /* Transfer form: jar picker */
@@ -3816,7 +3816,7 @@ html { scroll-behavior: smooth; }
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v193.06</span>
+      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v193.07</span>
       <button class="theme-toggle" id="refresh-btn" aria-label="Refresh app" title="Refresh">
         <svg viewBox="0 0 24 24" fill="none">
           <path d="M21 12a9 9 0 11-3-6.7L21 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -4075,7 +4075,7 @@ html { scroll-behavior: smooth; }
           <p class="conn-footer-text">
             Credentials are stored on your device (localStorage). They aren't sent anywhere except Supabase.
           </p>
-          <div class="app-version">Version 193.06 · Dec 23, 2026</div>
+          <div class="app-version">Version 193.07 · Dec 23, 2026</div>
         </div>
       </div>
     </section>
@@ -7805,9 +7805,7 @@ function openTransactionForm(transaction = null) {
         return;
       }
       grid.innerHTML = matches.map(c => {
-        const { parent } = categoryPath(c.id);
-        const color = parent?.color || null;
-        return `<div class="picker-item ${c.id === selectedCategoryId ? 'selected' : ''}" data-cat-id="${c.id}" style="${color ? `border-bottom:2px solid ${color};` : ''}">
+        return `<div class="picker-item ${c.id === selectedCategoryId ? 'selected' : ''}" data-cat-id="${c.id}">
           ${catIconKey(c) ? catTile(c, { cls: 'picker-emoji picker-tile', solid: true }) : `<div class="picker-emoji">${c.icon || '•'}</div>`}
           <div class="picker-label">${escapeHtml(c.name)}</div>
         </div>`;
@@ -7835,7 +7833,7 @@ function openTransactionForm(transaction = null) {
         if (isExpanded) {
           const items = children.length ? children : [parent];
           childGrid = `<div class="picker-grid picker-child-grid">${items.map(ch => `
-            <div class="picker-item ${ch.id === selectedCategoryId ? 'selected' : ''}" data-cat-id="${ch.id}" style="${color ? `border-bottom:2px solid ${color};` : ''}">
+            <div class="picker-item ${ch.id === selectedCategoryId ? 'selected' : ''}" data-cat-id="${ch.id}">
               ${catIconKey(ch) ? catTile(ch, { cls: 'picker-emoji picker-tile', solid: true }) : `<div class="picker-emoji">${ch.icon || '•'}</div>`}
               <div class="picker-label">${escapeHtml(ch.name)}</div>
             </div>`).join('')}</div>`;
@@ -8676,9 +8674,10 @@ function openTransferForm(opts = null) {
   function mountJarPicker() {
     if (!jarPicker) jarPicker = Jars.mountPicker(document.getElementById('tr-jar-picker'), document.getElementById('tr-amount'), opts?.jarId);
   }
+  // The mask must be attached first: its input listener formats the value the jar picker's hint reads
+  attachCurrencyMask(document.getElementById('tr-amount'));
   if (destType === 'jar') mountJarPicker();
 
-  attachCurrencyMask(document.getElementById('tr-amount'));
   setTimeout(() => document.getElementById('tr-amount').focus(), 300);
 
   // Save
@@ -11546,11 +11545,13 @@ const Jars = {
     // Default "paid with" = the account that funded the most
     const byAcc = {};
     this.unreturned(j.id).forEach(d => { byAcc[d.account_id] = (byAcc[d.account_id] || 0) + Number(d.amount); });
-    const topAcc = Object.entries(byAcc).sort((a, b) => b[1] - a[1])[0]?.[0] || State.accounts[0]?.id;
-    const sources = [
-      ...State.accounts.map(a => ({ v: 'a:' + a.id, label: a.name })),
-      ...State.cards.map(c => ({ v: 'c:' + c.id, label: `💳 ${c.name}` })),
-    ];
+    const me = Auth.getSession()?.userId || 'pv';
+    const mineFirst = list => [...list].sort((a, b) => (b.owner === me) - (a.owner === me));
+    const pay = {
+      kind: 'account',
+      account: Object.entries(byAcc).sort((a, b) => b[1] - a[1])[0]?.[0] || mineFirst(State.accounts)[0]?.id || null,
+      card: null,
+    };
     Modal.open('Bought it! 🎉', `
       <div class="jar-bought-head">${this.svg(j, 44)}<div><b>${escapeHtml(j.name)}</b><div>${App.formatCurrency(bal)} saved · started ${this.fmtDate(j.started_on)}</div></div></div>
       <div class="form-field">
@@ -11563,7 +11564,11 @@ const Jars = {
       </div>
       <div class="form-field">
         <label class="form-label">Paid with</label>
-        <select class="form-input" id="jb-source">${sources.map(s => `<option value="${s.v}" ${s.v === 'a:' + topAcc ? 'selected' : ''}>${escapeHtml(s.label)}</option>`).join('')}</select>
+        <div class="payment-source-toggle" id="jb-source">
+          <button type="button" data-source="account" class="active">${inlineIcon('landmark', 14)} Account</button>
+          <button type="button" data-source="card">${inlineIcon('credit-card', 14)} Card</button>
+        </div>
+        <div class="picker-grid" id="jb-source-picker"></div>
       </div>
       <div class="form-field">
         <label class="form-label">Date</label>
@@ -11573,17 +11578,39 @@ const Jars = {
       <button class="btn btn-primary" id="jb-save" style="width:100%;margin-top:var(--space-4);">Record purchase</button>
     `);
     attachCurrencyMask(document.getElementById('jb-amount'));
+    // Same tiles as New transaction, with the owner shown: PV and Gigi have accounts and cards with equal names
+    const drawSources = () => {
+      const isCard = pay.kind === 'card';
+      const grid = document.getElementById('jb-source-picker');
+      grid.innerHTML = mineFirst(isCard ? State.cards : State.accounts).map(x => `
+        <div class="picker-item ${x.id === pay[pay.kind] ? 'selected' : ''}" data-src-id="${x.id}">
+          ${iconTile(isCard ? 'credit-card' : (ACCOUNT_ICONS[x.type] || 'landmark'), OWNER_COLOR[x.owner], { cls: 'picker-emoji picker-tile', solid: true })}
+          <div class="picker-label">${escapeHtml(x.name)}</div>
+          <div style="margin-top:4px;"><span class="owner-tag ${x.owner}">${x.owner === 'pv' ? 'PV' : x.owner === 'gigi' ? 'Gigi' : 'Shared'}</span></div>
+        </div>`).join('');
+      grid.querySelectorAll('.picker-item').forEach(el => el.addEventListener('click', () => {
+        pay[pay.kind] = el.dataset.srcId;
+        drawSources();
+      }));
+    };
+    document.querySelectorAll('#jb-source button').forEach(b => b.addEventListener('click', () => {
+      pay.kind = b.dataset.source;
+      document.querySelectorAll('#jb-source button').forEach(x => x.classList.toggle('active', x === b));
+      drawSources();
+    }));
+    drawSources();
     document.getElementById('jb-save').addEventListener('click', async () => {
       const btn = document.getElementById('jb-save');
       const price = parseFloat(document.getElementById('jb-amount').value.replace(/[^0-9.,]/g, '').replace(',', '.'));
       const categoryId = document.getElementById('jb-category').value || null;
-      const [kind, srcId] = document.getElementById('jb-source').value.split(':');
+      const srcId = pay[pay.kind];
       const date = document.getElementById('jb-date').value || localToday();
       if (!price || price <= 0) return toast('Please enter the price', 'error');
       if (!categoryId) return toast('Please pick a category', 'error');
+      if (!srcId) return toast(`Please pick the ${pay.kind} you paid with`, 'error');
       btn.disabled = true; btn.innerHTML = '<span class="loading"></span>';
       try {
-        const card = kind === 'c' ? State.cards.find(c => c.id === srcId) : null;
+        const card = pay.kind === 'card' ? State.cards.find(c => c.id === srcId) : null;
         await this.returnDeposits(j, this.unreturned(j.id), 'Used for purchase');
         await Data.createTransaction({
           type: 'expense', amount: price, date, description: j.name,
@@ -11696,7 +11723,7 @@ const Jars = {
       if (!h) return;
       const j = state.creating ? null : this.get(state.selected);
       const a = amount();
-      if (!j || !a) { h.textContent = ''; return; }
+      if (!j || !a || amountEl._calcMode) { h.textContent = ''; return; } // mid-calculation: wait for the result
       const before = this.pct(j);
       const after = this.pct(j, this.balance(j.id) + a);
       h.innerHTML = after >= 100 && before < 100
@@ -11704,6 +11731,7 @@ const Jars = {
         : `<b>${escapeHtml(j.name)}</b> goes to <b>${after}%</b> with this transfer ✨`;
     };
     amountEl.addEventListener('input', hint);
+    amountEl.closest('.amount-card')?.addEventListener('click', hint); // calculator keys (C, + − × ÷) don't fire input
     draw();
     return {
       /** Returns the jar id to deposit into, creating the inline jar if needed. */
