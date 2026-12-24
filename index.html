@@ -139,47 +139,81 @@ h1, h2, h3 {
 
 .screen { display: none; }
 .screen.active { display: block; }
-/* Login screen centers its content in the viewport */
+/* LOGIN — the icon's two coins (PV blue, Gigi pink) slide in and meet at the $.
+   Their overlap gives the screen its violet. */
+#screen-login { --meet: #5b3fc4; --meet-press: #4c33a8; overflow: hidden; }
 #screen-login.active {
   display: flex;
-  min-height: 100vh;
-}
-
-/* LOGIN */
-#screen-login {
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  padding: var(--space-6);
-  position: relative;
-  overflow: hidden;
+  min-height: 100vh;
 }
-#screen-login::before {
-  content: '';
-  position: absolute;
-  top: -50%; left: -50%;
-  width: 200%; height: 200%;
-  background: radial-gradient(circle at 30% 20%, var(--bg-tertiary) 0%, transparent 50%);
-  pointer-events: none;
-}
-.login-content {
-  position: relative;
-  z-index: 1;
+.login-coins {
+  flex-shrink: 0;
+  display: block;
   width: 100%;
-  max-width: 360px;
-  text-align: center;
+  max-width: 480px;
+  height: clamp(190px, 35.5vh, 370px);
+  overflow: visible;
+  transition: height 300ms var(--ease);
+}
+/* Longer forms need the room */
+#screen-login:has(#reset-form:not(.hidden)) .login-coins { height: 190px; }
+.login-coin-pv   { animation: coinFromLeft 700ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards; }
+.login-coin-gigi { animation: coinFromRight 700ms cubic-bezier(0.2, 0.9, 0.3, 1) backwards; }
+.login-coin-meet { animation: coinMeet 280ms 560ms var(--ease-out) backwards; }
+@keyframes coinFromLeft  { from { transform: translateX(-280px); } }
+@keyframes coinFromRight { from { transform: translateX(280px); } }
+@keyframes coinMeet { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .login-coin-pv, .login-coin-gigi, .login-coin-meet { animation: none; }
+  .login-coins { transition: none; }
+}
+
+.login-content {
+  width: 100%;
+  max-width: 408px;
+  padding: var(--space-5) var(--space-5) max(var(--space-6), env(safe-area-inset-bottom));
 }
 .login-logo {
   font-family: var(--font-display);
-  font-size: 2.5rem;
-  font-weight: 500;
-  letter-spacing: -0.04em;
-  margin-bottom: var(--space-1);
+  font-size: 2.75rem;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
 }
 .login-tagline {
-  color: var(--text-tertiary);
+  color: var(--text-secondary);
+  font-size: 1rem;
+  margin: var(--space-1) 0 var(--space-5);
+}
+#screen-login .form-label {
   font-size: 0.875rem;
-  margin-bottom: var(--space-7);
+  color: var(--text-secondary);
+  text-transform: none;
+  letter-spacing: 0;
+}
+#screen-login .form-input { min-height: 52px; border-radius: 16px; }
+#screen-login .form-input:focus { border-color: var(--meet); box-shadow: 0 0 0 3px rgba(91, 63, 196, 0.28); }
+[data-theme="dark"] #screen-login .form-input:focus { border-color: #a78bfa; box-shadow: 0 0 0 3px rgba(167, 139, 250, 0.25); }
+#screen-login .btn-primary {
+  min-height: 54px;
+  border-radius: 999px;
+  background: var(--meet);
+  color: #fff;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+#screen-login .btn-primary:active { background: var(--meet-press); }
+#screen-login .btn-primary:focus-visible { outline: 3px solid #a78bfa; outline-offset: 3px; }
+#screen-login .btn-ghost { display: block; width: 100%; min-height: 44px; text-align: center; }
+#screen-login .btn-ghost.hidden { display: none; }
+#screen-login .login-error { margin-bottom: var(--space-2); }
+@media (max-height: 700px) {
+  .login-content { padding-top: var(--space-3); }
+  .login-logo { font-size: 2.25rem; }
+  .login-tagline { margin-bottom: var(--space-3); }
+  #screen-login .form-field { margin-bottom: var(--space-3); }
 }
 
 .login-form .form-field { text-align: left; }
@@ -3733,11 +3767,24 @@ html { scroll-behavior: smooth; }
 
 <!-- LOGIN -->
 <div class="screen" id="screen-login">
+  <svg class="login-coins" viewBox="0 0 390 300" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+    <defs>
+      <linearGradient id="lc-pv" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#7db6ff"/><stop offset="1" stop-color="#3b82f6"/></linearGradient>
+      <linearGradient id="lc-gigi" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ff9bd0"/><stop offset="1" stop-color="#ec4899"/></linearGradient>
+      <clipPath id="lc-lens"><circle cx="105" cy="130" r="165"/></clipPath>
+    </defs>
+    <circle class="login-coin-pv" cx="105" cy="130" r="165" fill="url(#lc-pv)"/>
+    <circle class="login-coin-gigi" cx="285" cy="130" r="165" fill="url(#lc-gigi)"/>
+    <g class="login-coin-meet">
+      <circle cx="285" cy="130" r="165" fill="#f4f0ff" clip-path="url(#lc-lens)"/>
+      <text x="195" y="132" font-family="ui-rounded, 'SF Pro Rounded', 'Arial Rounded MT Bold', Helvetica, sans-serif" font-weight="800" font-size="128" text-anchor="middle" dominant-baseline="central" fill="#5b3fc4">$</text>
+    </g>
+  </svg>
   <div class="login-content">
-    <h1 class="login-logo fade-in">Finance</h1>
-    <p class="login-tagline fade-in">Personal · Shared · Simple</p>
+    <h1 class="login-logo">Finance</h1>
+    <p class="login-tagline">PV and Gigi's money, in one place</p>
 
-    <form class="login-form fade-in" id="login-form">
+    <form class="login-form" id="login-form">
       <div class="form-field">
         <label class="form-label" for="login-email">Email</label>
         <input class="form-input" type="email" id="login-email" name="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required>
@@ -3748,7 +3795,8 @@ html { scroll-behavior: smooth; }
       </div>
       <div class="login-error" id="login-error" role="alert"></div>
       <button class="btn btn-primary" type="submit" id="login-submit">Sign in</button>
-      <button class="btn-ghost" type="button" id="forgot-btn">Forgot password?</button>
+      <!-- Hidden until Supabase can email the code (see "Forgot password" in CLAUDE.md). To turn it on, remove "hidden". -->
+      <button class="btn-ghost hidden" type="button" id="forgot-btn">Forgot password?</button>
     </form>
 
     <form class="login-form hidden" id="forgot-form">
@@ -3801,7 +3849,7 @@ html { scroll-behavior: smooth; }
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v195.01</span>
+      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v196.00</span>
       <button class="theme-toggle" id="refresh-btn" aria-label="Refresh app" title="Refresh">
         <svg viewBox="0 0 24 24" fill="none">
           <path d="M21 12a9 9 0 11-3-6.7L21 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -4059,7 +4107,7 @@ html { scroll-behavior: smooth; }
           <p class="conn-footer-text">
             Only PV and Gigi can open this data. You stay signed in on this device until you sign out.
           </p>
-          <div class="app-version">Version 195.01 · Dec 24, 2026</div>
+          <div class="app-version">Version 196.00 · Dec 24, 2026</div>
         </div>
       </div>
     </section>

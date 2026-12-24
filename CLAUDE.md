@@ -38,6 +38,8 @@ Sign-in and access (`supabase/auth.sql`, then `supabase/auth-close.sql`):
 - Each has a Supabase Auth account, created by hand in the dashboard. `members` links the account to `pv` or `gigi`. Never commit their emails.
 - Every table's policies are `to authenticated` and require a row in `members`; `anon` has no access at all. A new table needs the same "members only" policy. Never add an `anon` policy: the key is in a public repo.
 - Change password (Settings → Account) asks for the current one. Forgot password emails a code typed in the app (`verifyOtp`, not a link: a link would open Safari instead of the installed app), so the "Reset password" email template in the dashboard must contain `{{ .Token }}`. Supabase's built-in email only delivers to members of the project's team; other addresses need custom SMTP.
+- The "Forgot password?" button (`#forgot-btn`) is hidden on purpose: PV resets a forgotten password by hand in the SQL Editor. To turn it on: edit the email template, set up custom SMTP, remove the `hidden` class.
+- The sign-in screen reuses the icon's coins as inline SVG (`.login-coins`): if the icon changes, change both.
 - There is no PIN any more. `users.pin` is an unused leftover.
 
 ## Transactions
