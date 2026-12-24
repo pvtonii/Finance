@@ -185,6 +185,8 @@ h1, h2, h3 {
 .login-form .form-field { text-align: left; }
 .login-form .form-input { font-size: 1rem; }
 .login-form .btn { width: 100%; }
+.login-form .btn-ghost { margin-top: var(--space-3); }
+.login-form .login-hint { margin: 0 0 var(--space-5); }
 .login-error {
   color: var(--danger);
   font-size: 0.875rem;
@@ -3746,6 +3748,39 @@ html { scroll-behavior: smooth; }
       </div>
       <div class="login-error" id="login-error" role="alert"></div>
       <button class="btn btn-primary" type="submit" id="login-submit">Sign in</button>
+      <button class="btn-ghost" type="button" id="forgot-btn">Forgot password?</button>
+    </form>
+
+    <form class="login-form hidden" id="forgot-form">
+      <p class="login-hint">We'll email you a code to choose a new password.</p>
+      <div class="form-field">
+        <label class="form-label" for="forgot-email">Email</label>
+        <input class="form-input" type="email" id="forgot-email" name="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required>
+      </div>
+      <div class="login-error" role="alert"></div>
+      <button class="btn btn-primary" type="submit">Send code</button>
+      <button class="btn-ghost" type="button" data-login-back>← Back to sign in</button>
+    </form>
+
+    <form class="login-form hidden" id="reset-form">
+      <p class="login-hint" id="reset-hint"></p>
+      <input type="email" id="reset-email" name="email" autocomplete="username" hidden>
+      <div class="form-field">
+        <label class="form-label" for="reset-code">Code from the email</label>
+        <input class="form-input" id="reset-code" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="reset-password">New password</label>
+        <input class="form-input" type="password" id="reset-password" autocomplete="new-password" minlength="8" required>
+        <div class="form-help">At least 8 characters</div>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="reset-repeat">Repeat new password</label>
+        <input class="form-input" type="password" id="reset-repeat" autocomplete="new-password" minlength="8" required>
+      </div>
+      <div class="login-error" role="alert"></div>
+      <button class="btn btn-primary" type="submit">Save and sign in</button>
+      <button class="btn-ghost" type="button" data-login-back>← Back to sign in</button>
     </form>
   </div>
 </div>
@@ -3766,7 +3801,7 @@ html { scroll-behavior: smooth; }
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v195.00</span>
+      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v195.01</span>
       <button class="theme-toggle" id="refresh-btn" aria-label="Refresh app" title="Refresh">
         <svg viewBox="0 0 24 24" fill="none">
           <path d="M21 12a9 9 0 11-3-6.7L21 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -4017,13 +4052,14 @@ html { scroll-behavior: smooth; }
           </div>
         </div>
 
-        <button class="btn btn-secondary" id="sign-out-btn" style="width:100%;margin-top:var(--space-5);">Sign out</button>
+        <button class="btn btn-secondary" id="change-password-btn" style="width:100%;margin-top:var(--space-5);">Change password</button>
+        <button class="btn btn-secondary" id="sign-out-btn" style="width:100%;margin-top:var(--space-3);">Sign out</button>
 
         <div class="conn-footer-info">
           <p class="conn-footer-text">
             Only PV and Gigi can open this data. You stay signed in on this device until you sign out.
           </p>
-          <div class="app-version">Version 195.00 · Dec 24, 2026</div>
+          <div class="app-version">Version 195.01 · Dec 24, 2026</div>
         </div>
       </div>
     </section>
@@ -4737,8 +4773,12 @@ const Auth = {
     if (!initSupabaseClient()) return { success: false, error: 'No internet connection' };
     const { error } = await db.auth.signInWithPassword({ email, password });
     if (error) {
-      return { success: false, error: error.code === 'invalid_credentials' ? 'Wrong email or password' : error.message };
+      return { success: false, error: this.errorText(error) };
     }
+    return this.finishLogin();
+  },
+  /** After any successful sign-in: find out who it is and open their session. */
+  async finishLogin() {
     // Which of the two users this account is (supabase/auth.sql).
     const { data, error: memberError } = await db.from('members').select('app_user');
     const user = USERS[data?.[0]?.app_user];
@@ -4748,6 +4788,51 @@ const Auth = {
     }
     this.setSession(user);
     return { success: true, user };
+  },
+  errorText(error) {
+    return {
+      invalid_credentials: 'Wrong email or password',
+      otp_expired: 'Wrong or expired code',
+      weak_password: 'Choose a stronger password',
+      same_password: 'The new password must be different from the old one',
+      over_email_send_rate_limit: 'Too many emails sent. Try again in an hour.',
+      over_request_rate_limit: 'Too many attempts. Try again in a few minutes.',
+      email_address_not_authorized: 'Emails can\'t be sent to this address yet',
+    }[error.code] || error.message || 'Something went wrong. Try again.';
+  },
+  /** Email a code (needs {{ .Token }} in the Supabase "Reset password" email template). */
+  async sendResetCode(email) {
+    if (!initSupabaseClient()) return { success: false, error: 'No internet connection' };
+    const { error } = await db.auth.resetPasswordForEmail(email);
+    return error ? { success: false, error: this.errorText(error) } : { success: true };
+  },
+  _codeAccepted: false,   // a code works once: if only the password is refused, don't ask for it again
+  async resetPassword(email, code, password) {
+    if (!initSupabaseClient()) return { success: false, error: 'No internet connection' };
+    if (!this._codeAccepted) {
+      const { error } = await db.auth.verifyOtp({ email, token: code, type: 'recovery' });
+      if (error) return { success: false, error: this.errorText(error) };
+      this._codeAccepted = true;
+    }
+    const { error } = await db.auth.updateUser({ password });
+    if (error) return { success: false, error: this.errorText(error) };
+    this._codeAccepted = false;
+    await db.auth.signOut({ scope: 'others' }).catch(() => {});
+    return this.finishLogin();
+  },
+  async changePassword(current, password) {
+    if (!db) return { success: false, error: 'No internet connection' };
+    const { data: { session } } = await db.auth.getSession();
+    if (!session) return { success: false, error: 'No internet connection' };
+    // Signing in again proves whoever holds the phone knows the current password.
+    const check = await db.auth.signInWithPassword({ email: session.user.email, password: current });
+    if (check.error) {
+      return { success: false, error: check.error.code === 'invalid_credentials' ? 'Wrong current password' : this.errorText(check.error) };
+    }
+    const { error } = await db.auth.updateUser({ password, current_password: current });
+    if (error) return { success: false, error: this.errorText(error) };
+    await db.auth.signOut({ scope: 'others' }).catch(() => {});
+    return { success: true };
   },
 };
 
@@ -5722,31 +5807,119 @@ function showPage(name) {
 /* ============================================
    LOGIN
    ============================================ */
-document.getElementById('login-form').addEventListener('submit', async e => {
-  e.preventDefault();
-  const errorEl = document.getElementById('login-error');
-  const passwordEl = document.getElementById('login-password');
-  const btn = document.getElementById('login-submit');
-  errorEl.classList.remove('visible');
-  btn.disabled = true;
-  btn.innerHTML = '<span class="loading"></span>';
-  let result;
-  try {
-    result = await Auth.login(document.getElementById('login-email').value.trim(), passwordEl.value);
-  } catch (err) {
-    result = { success: false, error: 'Could not sign in. Try again.' };
-  }
-  btn.disabled = false;
-  btn.textContent = 'Sign in';
-  if (result.success) {
-    passwordEl.value = '';
-    document.activeElement?.blur();
-    enterApp();
-  } else {
+/** Runs a password form: spinner while it works, message in its .login-error when it fails. */
+function onPasswordForm(form, action, onSuccess) {
+  const btn = form.querySelector('[type="submit"]');
+  const errorEl = form.querySelector('.login-error');
+  const label = btn.textContent;
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (btn.disabled) return;
+    errorEl.classList.remove('visible');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="loading"></span>';
+    let result;
+    try { result = await action(); }
+    catch (err) { result = { success: false, error: 'Something went wrong. Try again.' }; }
+    btn.disabled = false;
+    btn.textContent = label;
+    if (result.success) return onSuccess(result);
     errorEl.textContent = result.error;
     errorEl.classList.add('visible');
-  }
+  });
+}
+
+const PASSWORDS_DIFFER = { success: false, error: 'The two passwords are different' };
+const RESET_KEY = 'finance_reset';   // iOS may reload the app while you read the email
+
+const LoginScreen = {
+  show(id) {
+    ['login-form', 'forgot-form', 'reset-form'].forEach(f => {
+      document.getElementById(f).classList.toggle('hidden', f !== id);
+      document.querySelector(`#${f} .login-error`).classList.remove('visible');
+    });
+  },
+  showReset(email) {
+    document.getElementById('reset-email').value = email;
+    document.getElementById('reset-hint').textContent = `If ${email} has an account, a code is on its way. Check the junk folder too.`;
+    this.show('reset-form');
+  },
+  /** On start: go back to the code step if a code was asked for in the last hour. */
+  resume() {
+    try {
+      const r = JSON.parse(localStorage.getItem(RESET_KEY));
+      if (r && Date.now() - r.at < 3600000) return this.showReset(r.email);
+    } catch (e) {}
+    localStorage.removeItem(RESET_KEY);
+  },
+  async back() {
+    localStorage.removeItem(RESET_KEY);
+    document.getElementById('reset-form').reset();
+    this.show('login-form');
+    if (Auth._codeAccepted) {   // code used but no new password saved: drop that session
+      Auth._codeAccepted = false;
+      await db.auth.signOut({ scope: 'local' }).catch(() => {});
+    }
+  },
+  enter() {
+    localStorage.removeItem(RESET_KEY);
+    document.getElementById('login-form').reset();
+    document.getElementById('reset-form').reset();
+    document.activeElement?.blur();
+    enterApp();
+  },
+};
+
+const fieldValue = id => document.getElementById(id).value;
+
+onPasswordForm(document.getElementById('login-form'),
+  () => Auth.login(fieldValue('login-email').trim(), fieldValue('login-password')),
+  () => LoginScreen.enter());
+
+onPasswordForm(document.getElementById('forgot-form'),
+  () => Auth.sendResetCode(fieldValue('forgot-email').trim()),
+  () => {
+    const email = fieldValue('forgot-email').trim();
+    localStorage.setItem(RESET_KEY, JSON.stringify({ email, at: Date.now() }));
+    LoginScreen.showReset(email);
+  });
+
+onPasswordForm(document.getElementById('reset-form'),
+  () => fieldValue('reset-password') !== fieldValue('reset-repeat') ? PASSWORDS_DIFFER
+    : Auth.resetPassword(fieldValue('reset-email'), fieldValue('reset-code').replace(/\D/g, ''), fieldValue('reset-password')),
+  () => { LoginScreen.enter(); toast('Password changed'); });
+
+document.getElementById('forgot-btn').addEventListener('click', () => {
+  document.getElementById('forgot-email').value = fieldValue('login-email');
+  LoginScreen.show('forgot-form');
 });
+document.querySelectorAll('[data-login-back]').forEach(b => b.addEventListener('click', () => LoginScreen.back()));
+
+function openChangePassword() {
+  Modal.open('Change password', `
+    <form class="login-form" id="change-password-form">
+      <input type="email" name="email" autocomplete="username" value="${escapeHtml(document.getElementById('account-email').textContent)}" hidden>
+      <div class="form-field">
+        <label class="form-label" for="cp-current">Current password</label>
+        <input class="form-input" type="password" id="cp-current" autocomplete="current-password" required>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="cp-new">New password</label>
+        <input class="form-input" type="password" id="cp-new" autocomplete="new-password" minlength="8" required>
+        <div class="form-help">At least 8 characters. Your other devices will have to sign in again.</div>
+      </div>
+      <div class="form-field">
+        <label class="form-label" for="cp-repeat">Repeat new password</label>
+        <input class="form-input" type="password" id="cp-repeat" autocomplete="new-password" minlength="8" required>
+      </div>
+      <div class="login-error" role="alert"></div>
+      <button class="btn btn-primary" type="submit">Save new password</button>
+    </form>`);
+  onPasswordForm(document.getElementById('change-password-form'),
+    () => fieldValue('cp-new') !== fieldValue('cp-repeat') ? PASSWORDS_DIFFER
+      : Auth.changePassword(fieldValue('cp-current'), fieldValue('cp-new')),
+    () => { Modal.close(); toast('Password changed'); });
+}
 
 /* ============================================
    ENTRAR NA APP
@@ -13461,6 +13634,7 @@ document.addEventListener('click', (e) => {
 });
 
 // ACCOUNT
+document.getElementById('change-password-btn').addEventListener('click', openChangePassword);
 document.getElementById('sign-out-btn').addEventListener('click', () => {
   if (confirm('Sign out?')) Auth.logout();
 });
@@ -13669,7 +13843,9 @@ localStorage.removeItem('finance_supabase_conn');   // typed-in URL + key, no lo
 if (Auth.isLoggedIn()) enterApp();
 else {
   localStorage.removeItem(STORAGE_KEY);
+  localStorage.removeItem(AUTH_KEY);
   showScreen('login');
+  LoginScreen.resume();
 }
 
 // Service Worker cleanup — uninstall any SW from previous versions
