@@ -77,15 +77,17 @@ Two hardcoded users: `pv` and `gigi`. User avatars use CSS classes `.pv` and `.g
 
 ## Icons
 
-Source image: `IMG_6582.PNG` (1024×1024). All icons in `icons/` are resized from this file using `sips`. If icons need to be regenerated:
+Source: `icons/icon-source.svg` (PV + Gigi coins), rendered to `icons/icon-source.png` (1024×1024, no alpha, full-bleed: iOS rounds the corners). All icons in `icons/` are resized from the PNG using `sips`. If icons need to be regenerated:
 
 ```bash
-sips -z 192 192 IMG_6582.PNG --out icons/icon-192.png
-sips -z 512 512 IMG_6582.PNG --out icons/icon-512.png
-sips -z 180 180 IMG_6582.PNG --out icons/icon-180.png
-sips -z 192 192 IMG_6582.PNG --out icons/icon-192-maskable.png
-sips -z 512 512 IMG_6582.PNG --out icons/icon-512-maskable.png
+sips -z 192 192 icons/icon-source.png --out icons/icon-192.png
+sips -z 512 512 icons/icon-source.png --out icons/icon-512.png
+sips -z 180 180 icons/icon-source.png --out icons/icon-180.png
+sips -z 192 192 icons/icon-source.png --out icons/icon-192-maskable.png
+sips -z 512 512 icons/icon-source.png --out icons/icon-512-maskable.png
 ```
+
+After changing them, bump `?v=` on the icon and manifest links in `index.html`, `manifest.json` and `push-sw.js`. Installed iPhone apps keep the old icon until removed and added again.
 
 ## Things to be careful about
 

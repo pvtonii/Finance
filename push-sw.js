@@ -11,7 +11,7 @@ self.addEventListener('push', event => {
   event.waitUntil(self.registration.showNotification(m.title || 'Finance', {
     body: m.body || '',
     tag: m.tag,
-    icon: 'icons/icon-192.png?v=3',
+    icon: 'icons/icon-192.png?v=4',
     data: { page: m.page || 'dashboard' },
   }));
 });
