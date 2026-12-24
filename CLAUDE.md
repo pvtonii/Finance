@@ -44,7 +44,7 @@ Two hardcoded users: `pv` and `gigi`. User avatars use CSS classes `.pv` and `.g
 
 ## Supabase tables
 
-`users`, `categories`, `accounts`, `cards`, `transactions`, `subscriptions`, `activity_log`, `budgets`, `inbox`, `jars`
+`users`, `categories`, `accounts`, `cards`, `transactions`, `subscriptions`, `activity_log`, `budgets`, `inbox`, `jars`, `push_devices`, `push_config`
 
 ## Inbox (purchase alerts from Muse)
 
@@ -66,6 +66,15 @@ Two hardcoded users: `pv` and `gigi`. User avatars use CSS classes `.pv` and `.g
 - Edge Function `report` (`supabase/functions/report/index.ts`): GET only, runs SELECTs only, never returns `users` (it holds PINs). Muse opens `.../functions/v1/report?s=SECRET&mes=YYYY-MM` and gets a plain-text dump (monthly totals, category and card breakdowns, every transaction of the month, installments, recurring items, budgets, cards).
 - Secret: `REPORT_SECRET`, separate from `CAPTURE_SECRET` (never commit it). Deploy with Verify JWT off.
 
+## Push notifications
+
+- `Push` object in `index.html` (Settings → Notifications), `push-sw.js`, Edge Function `push` (`supabase/functions/push/`, Verify JWT off) and `supabase/push.sql`.
+- Two notifications: a new Muse alert (`inbox` insert trigger → function, right away or as a daily reminder) and payments due today (unpaid card statements, recurring bills, subscriptions). Choices and times are per device, in `push_devices`.
+- pg_cron job `push-tick` runs every minute and calls the function only when `push.due` has something, in the device's time zone. If it can't deliver, it retries for 30 minutes.
+- `push_config` holds the VAPID keys and the trigger/cron secret, readable only by the service role. Changing the VAPID keys breaks every registered device.
+- The "due today" rules in `logic.ts` mirror `calcRecurrencesPending` and `Invoice`: change them together.
+- iPhone: only works in the installed app (Add to Home Screen).
+
 ## Icons
 
 Source image: `IMG_6582.PNG` (1024×1024). All icons in `icons/` are resized from this file using `sips`. If icons need to be regenerated:
@@ -82,5 +91,5 @@ sips -z 512 512 IMG_6582.PNG --out icons/icon-512-maskable.png
 
 - `index.html` is large — always read only the relevant section (use offset + limit).
 - The Supabase anon key is public by design (it's a client-side app), but never hardcode credentials in the file — users enter them via Settings.
-- Do not add a real service worker with caching; the current `sw.js` intentionally removes any SW.
+- Do not add a real service worker with caching; the current `sw.js` intentionally removes any SW. `push-sw.js` only shows notifications: never add a fetch handler or cache to it.
 - Currency formatting is handled by `App.formatCurrency()` — don't format amounts manually.

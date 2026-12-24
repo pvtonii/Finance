@@ -1295,6 +1295,25 @@ button.more-row:active { background: var(--bg-hover); }
   padding: 6px var(--space-3) 0;
 }
 
+/* ===== NOTIFICATIONS (Settings) ===== */
+.push-input {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: 4px 8px;
+  min-height: 30px;
+  font: inherit;
+  font-size: 1rem; /* 16px: iOS zooms in on anything smaller */
+}
+[data-theme="dark"] .push-input { color-scheme: dark; }
+.push-hint {
+  font-size: 0.75rem;
+  color: var(--text-tertiary);
+  padding: 6px var(--space-3) 0;
+  line-height: 1.4;
+}
+
 /* ===== INSIGHTS ===== */
 .insights-back {
   display: flex;
@@ -3822,7 +3841,7 @@ html { scroll-behavior: smooth; }
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v193.08</span>
+      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v194.00</span>
       <button class="theme-toggle" id="refresh-btn" aria-label="Refresh app" title="Refresh">
         <svg viewBox="0 0 24 24" fill="none">
           <path d="M21 12a9 9 0 11-3-6.7L21 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -3932,6 +3951,11 @@ html { scroll-behavior: smooth; }
             <span class="more-row-title">Dark mode</span>
             <button class="more-switch js-theme-switch" role="switch" aria-checked="true" aria-label="Dark mode"></button>
           </div>
+          <button class="more-row" data-settings-open="notifications">
+            <span class="more-tile" style="--c:#ef4444"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span>
+            <span class="more-row-title">Notifications</span>
+            <span class="more-row-value" id="set-push-label"></span><svg class="more-chev" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
           <button class="more-row" data-settings-open="connection">
             <span class="more-tile" style="--c:#22c55e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>
             <span class="more-row-title">Connection</span>
@@ -4032,6 +4056,8 @@ html { scroll-behavior: smooth; }
         <div class="item-list grouped" id="list-recurring-annual"></div>
       </div>
 
+      <div class="tab-content hidden" id="tab-notifications"></div>
+
       <div class="tab-content hidden" id="tab-history">
         <div class="section-header">
           <span class="section-title">Recent activity</span>
@@ -4081,7 +4107,7 @@ html { scroll-behavior: smooth; }
           <p class="conn-footer-text">
             Credentials are stored on your device (localStorage). They aren't sent anywhere except Supabase.
           </p>
-          <div class="app-version">Version 193.08 · Dec 23, 2026</div>
+          <div class="app-version">Version 194.00 · Dec 24, 2026</div>
         </div>
       </div>
     </section>
@@ -4248,6 +4274,11 @@ html { scroll-behavior: smooth; }
       <span class="more-row-title">Show Jars</span>
       <button class="more-switch" id="more-jars-switch" role="switch" aria-checked="true" aria-label="Show Jars"></button>
     </div>
+    <button class="more-row" data-more-go="settings" data-more-tab="notifications">
+      <span class="more-tile" style="--c:#ef4444"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span>
+      <span class="more-row-title">Notifications</span>
+      <span class="more-row-value" id="more-push-label"></span><svg class="more-chev" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
     <button class="more-row" data-more-go="settings" data-more-tab="connection">
       <span class="more-tile" style="--c:#22c55e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>
       <span class="more-row-title">Connection</span>
@@ -5864,6 +5895,7 @@ async function enterApp() {
   }
 
   if (!initSupabaseClient()) return;
+  Push.sync();
 
   const hasCached = Data.loadCache();
   const overlay = document.getElementById('app-loading-overlay');
@@ -5909,6 +5941,7 @@ async function enterApp() {
 const SETTINGS_SECTION_TITLES = {
   categories: 'Categories', accounts: 'Accounts', 'cards-config': 'Cards',
   recurring: 'Recurring', history: 'History', connection: 'Connection',
+  notifications: 'Notifications',
 };
 
 const Settings = {
@@ -5927,6 +5960,7 @@ const Settings = {
       document.getElementById('header-back').classList.toggle('hidden', !this.section);
     }
     if (this.section === 'history') ActivityLog.render();
+    if (this.section === 'notifications') Push.render();
     if (!this.section) this.renderRoot();
     window.scrollTo(0, 0);
   },
@@ -5938,6 +5972,7 @@ const Settings = {
     set('set-count-cards', State.cards.length || '');
     set('set-count-recurring', State.subscriptions.filter(s => s.is_active !== false).length || '');
     set('set-conn-label', { disconnected: 'Not connected', syncing: 'Syncing…', connected: 'Connected' }[Status.current] || '');
+    set('set-push-label', Push.isOn() ? 'On' : 'Off');
     const v = document.querySelector('.app-version');
     set('settings-root-version', v ? v.textContent : '');
     syncThemeSwitches();
@@ -13150,6 +13185,7 @@ function refreshMoreDrawer() {
   set('more-count-accounts', State.accounts.length || '');
   set('more-count-cards', State.cards.length || '');
   set('more-count-recurring', State.subscriptions.filter(s => s.is_active !== false).length || '');
+  set('more-push-label', Push.isOn() ? 'On' : 'Off');
   set('more-conn-label', { disconnected: 'Not connected', syncing: 'Syncing…', connected: 'Connected' }[Status.current] || '');
   syncThemeSwitches();
 }
@@ -13604,19 +13640,218 @@ document.getElementById('conn-clear').addEventListener('click', () => {
 });
 
 /* ============================================
+ * PUSH — notifications on this device (setup: supabase/push.sql)
+ * Each device keeps its own choices in localStorage (finance_push; absent = off) and copies
+ * them to push_devices, where the "push" Edge Function reads who to notify and when.
+ * ============================================ */
+const Push = {
+  KEY: 'finance_push',
+  DEFAULTS: { scope: 'all', inbox_mode: 'now', inbox_time: '20:00', bills_on: true, bills_time: '09:00' },
+  busy: false,
+
+  prefs() {
+    try { return { ...this.DEFAULTS, ...JSON.parse(localStorage.getItem(this.KEY) || '{}') }; }
+    catch (e) { return { ...this.DEFAULTS }; }
+  },
+  supported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; },
+  isOn() { return !!localStorage.getItem(this.KEY) && this.supported() && Notification.permission === 'granted'; },
+
+  /** Opening from a notification: ?open=inbox on a cold start, a message when the app is already open. */
+  init() {
+    const go = page => ['inbox', 'dashboard'].includes(page) ? page : null;
+    const url = new URL(location.href);
+    const page = go(url.searchParams.get('open'));
+    if (url.searchParams.has('open')) {
+      if (page) sessionStorage.setItem('finance_return_page', page);
+      url.searchParams.delete('open');
+      history.replaceState(null, '', url);
+    }
+    navigator.serviceWorker?.addEventListener('message', e => {
+      if (e.data?.type !== 'open-page' || !go(e.data.page) || !Auth.isLoggedIn() || !db) return;
+      Modal.close();
+      showPage(e.data.page);
+      Inbox.load().then(() => Inbox.refreshViews());
+    });
+  },
+
+  async call(body) {
+    const conn = Connection.get();
+    const res = await fetch(`${conn.url.replace(/\/+$/, '')}/functions/v1/push`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Notification server error');
+    return data;
+  },
+
+  async subscription() {
+    await navigator.serviceWorker.register('push-sw.js');
+    const reg = await navigator.serviceWorker.ready;
+    const current = await reg.pushManager.getSubscription();
+    if (current) return current;
+    const { key } = await this.call({ action: 'key' });
+    const raw = atob(key.replace(/-/g, '+').replace(/_/g, '/'));
+    return reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: Uint8Array.from(raw, c => c.charCodeAt(0)),
+    });
+  },
+
+  /** Save this device and its choices. `extra` can also reset a "sent today" mark. */
+  async save(extra = {}) {
+    const sub = await this.subscription();
+    const { keys } = sub.toJSON();
+    const { error } = await db.from('push_devices').upsert({
+      endpoint: sub.endpoint, p256dh: keys.p256dh, auth: keys.auth,
+      user_id: Auth.getSession()?.userId || 'pv',
+      tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York',
+      ...this.prefs(), ...extra,
+    });
+    if (error) throw error;
+    // The phone replaced its address: drop the old one so nothing arrives twice.
+    const old = localStorage.getItem('finance_push_endpoint');
+    if (old && old !== sub.endpoint) await db.from('push_devices').delete().eq('endpoint', old);
+    localStorage.setItem('finance_push_endpoint', sub.endpoint);
+  },
+
+  /** On every app start: keeps the address, the user and the time zone current. */
+  async sync() {
+    if (!this.isOn() || !db) return;
+    try { await this.save(); } catch (e) { console.warn('Push sync:', e.message); }
+  },
+
+  async turnOn() {
+    // Must be the first thing after the tap, or iOS refuses to ask.
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+      this.render();
+      return toast('Notifications are blocked for this app', 'error');
+    }
+    const prefs = this.prefs();
+    await this.save();
+    localStorage.setItem(this.KEY, JSON.stringify(prefs));
+    toast('Notifications on');
+  },
+
+  async turnOff() {
+    const reg = await navigator.serviceWorker.getRegistration();
+    const sub = await reg?.pushManager.getSubscription();
+    const endpoint = sub?.endpoint || localStorage.getItem('finance_push_endpoint');
+    if (endpoint) {
+      const { error } = await db.from('push_devices').delete().eq('endpoint', endpoint);
+      if (error) throw error;
+    }
+    await sub?.unsubscribe();
+    localStorage.removeItem(this.KEY);
+    localStorage.removeItem('finance_push_endpoint');
+    toast('Notifications off');
+  },
+
+  async run(fn) {
+    if (this.busy) return;
+    if (!db) return toast('Connect to Supabase first', 'error');
+    this.busy = true;
+    try { await fn(); }
+    catch (err) { toast('Error: ' + err.message, 'error'); }
+    finally { this.busy = false; this.render(); }
+  },
+
+  async set(change) {
+    const before = this.prefs();
+    localStorage.setItem(this.KEY, JSON.stringify({ ...before, ...change }));
+    // A new time counts for today too, even if today's notification already went out.
+    const extra = {};
+    if ('bills_time' in change) extra.bills_last = null;
+    if ('inbox_time' in change) extra.inbox_last = null;
+    try { await this.save(extra); }
+    catch (err) { localStorage.setItem(this.KEY, JSON.stringify(before)); throw err; }
+  },
+
+  render() {
+    const el = document.getElementById('tab-notifications');
+    if (!el) return;
+    if (!this.supported()) {
+      const ios = /iPhone|iPad/.test(navigator.userAgent);
+      el.innerHTML = `<div class="section-hint" style="margin-top:0">${ios
+        ? 'On iPhone, notifications only work in the installed app: in Safari tap Share → Add to Home Screen, then open Finance from there.'
+        : 'This browser does not support notifications.'}</div>`;
+      return;
+    }
+    const on = this.isOn(), p = this.prefs();
+    const sw = (id, checked, label) =>
+      `<button class="more-switch" data-push="${id}" role="switch" aria-checked="${checked}" aria-label="${label}"></button>`;
+    const time = (id, label) => `
+      <label class="more-row"><span class="more-row-title">${label}</span>
+        <input class="push-input" type="time" data-push="${id}" value="${p[id]}" required></label>`;
+    const option = (v, cur, text) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${text}</option>`;
+
+    el.innerHTML = `
+      <div class="more-group settings-group">
+        <div class="more-row"><span class="more-row-title">On this device</span>${sw('on', on, 'Notifications on this device')}</div>
+      </div>
+      ${Notification.permission === 'denied' ? '<div class="push-hint">Blocked by the phone. Allow it in iPhone Settings → Notifications → Finance.</div>' : ''}
+      ${!on ? '<div class="push-hint">Turn on to hear about new purchases from Muse and payments due today. You choose the time of each one.</div>' : `
+      <div class="more-group-label">Purchases from Muse</div>
+      <div class="more-group settings-group">
+        <label class="more-row"><span class="more-row-title">Notify me</span>
+          <select class="push-input" data-push="inbox_mode">
+            ${option('now', p.inbox_mode, 'Right away')}${option('daily', p.inbox_mode, 'Once a day')}${option('off', p.inbox_mode, 'Never')}
+          </select></label>
+        ${p.inbox_mode === 'daily' ? time('inbox_time', 'Time') : ''}
+      </div>
+      ${p.inbox_mode === 'daily' ? '<div class="push-hint">One reminder with everything still waiting for review.</div>' : ''}
+
+      <div class="more-group-label">Payments due today</div>
+      <div class="more-group settings-group">
+        <div class="more-row"><span class="more-row-title">Daily check</span>${sw('bills_on', p.bills_on, 'Payments due today')}</div>
+        ${p.bills_on ? time('bills_time', 'Time') : ''}
+      </div>
+      <div class="push-hint">Unpaid card statements, bills and subscriptions for that day. Nothing due, no notification.</div>
+
+      <div class="more-group-label">General</div>
+      <div class="more-group settings-group">
+        <label class="more-row"><span class="more-row-title">Whose</span>
+          <select class="push-input" data-push="scope">${option('all', p.scope, 'PV and Gigi')}${option('mine', p.scope, 'Only mine')}</select></label>
+        <button class="more-row" data-push="test"><span class="more-row-title">Send a test</span></button>
+      </div>`}`;
+
+    el.querySelectorAll('[data-push]').forEach(c => {
+      const id = c.dataset.push;
+      if (id === 'on') c.addEventListener('click', () => this.run(() => this.isOn() ? this.turnOff() : this.turnOn()));
+      else if (id === 'bills_on') c.addEventListener('click', () => this.run(() => this.set({ bills_on: !p.bills_on })));
+      else if (id === 'test') c.addEventListener('click', () => this.run(async () => {
+        await this.save();
+        await this.call({ action: 'test', endpoint: localStorage.getItem('finance_push_endpoint') });
+        toast('Test sent');
+      }));
+      // The time wheel fires "change" on every turn: save when it closes.
+      else if (c.type === 'time') c.addEventListener('blur', () => {
+        if (c.value && c.value !== p[id]) this.run(() => this.set({ [id]: c.value }));
+      });
+      else c.addEventListener('change', () => this.run(() => this.set({ [id]: c.value })));
+    });
+  },
+};
+
+/* ============================================
    INIT
    ============================================ */
 App.initTheme();
 Status.render();
 
+Push.init();
 if (Auth.isLoggedIn()) enterApp();
 else showScreen('login');
 
 // Service Worker cleanup — uninstall any SW from previous versions
-// (we removed PWA features; the sw.js file now self-destructs)
+// (we removed PWA features; the sw.js file now self-destructs).
+// push-sw.js stays: it only shows notifications and never caches.
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.getRegistrations().then(registrations => {
-    registrations.forEach(reg => reg.unregister());
+    registrations.forEach(reg => {
+      const sw = reg.active || reg.waiting || reg.installing;
+      if (!sw || !sw.scriptURL.endsWith('/push-sw.js')) reg.unregister();
+    });
   }).catch(() => {});
   // Also clear old caches
   if (window.caches) {
