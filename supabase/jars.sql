@@ -1,6 +1,7 @@
 -- Jars: savings goals funded by transfers (see the Jars block in index.html).
 -- Easy to remove: drop the two transaction columns and the table (after "Give up" on open jars).
---   alter table transactions drop column jar_ref_id, drop column jar_id;
+--   drop trigger transactions_stamp_jar_purchase on transactions; drop function stamp_jar_purchase();
+--   alter table transactions drop column jar_name, drop column jar_ref_id, drop column jar_id;
 --   drop table jars;
 
 create table if not exists public.jars (
@@ -31,3 +32,25 @@ alter table public.jars enable row level security;
 drop policy if exists "allow anon full access" on public.jars;
 create policy "allow anon full access" on public.jars for all to anon using (true) with check (true);
 grant select, insert, update, delete on public.jars to anon;
+
+-- Permanent mark on "Bought it!" purchases: the jar's name is copied on insert and can never be
+-- changed afterwards, not even by an edit or by deleting the jar (which clears jar_id).
+alter table public.transactions add column if not exists jar_name text;
+
+create or replace function public.stamp_jar_purchase() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if tg_op = 'UPDATE' then
+    new.jar_name := old.jar_name;
+  elsif new.jar_id is not null and not coalesce(new.is_transfer, false) then
+    new.jar_name := (select j.name from public.jars j where j.id = new.jar_id);
+  else
+    new.jar_name := null;
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists transactions_stamp_jar_purchase on public.transactions;
+create trigger transactions_stamp_jar_purchase
+  before insert or update on public.transactions
+  for each row execute function public.stamp_jar_purchase();
