@@ -28,9 +28,11 @@ create table if not exists public.push_devices (
   created_at   timestamptz not null default now()
 );
 alter table public.push_devices enable row level security;
-drop policy if exists "push devices app" on public.push_devices;
-create policy "push devices app" on public.push_devices for all to anon, authenticated using (true) with check (true);
-grant select, insert, update, delete on public.push_devices to anon, authenticated, service_role;
+drop policy if exists "members only" on public.push_devices;   -- run supabase/auth.sql first
+create policy "members only" on public.push_devices for all to authenticated
+  using (exists (select 1 from public.members m where m.auth_id = (select auth.uid())))
+  with check (exists (select 1 from public.members m where m.auth_id = (select auth.uid())));
+grant select, insert, update, delete on public.push_devices to authenticated, service_role;
 
 -- Keys. RLS on with no policy and no grants: only the Edge Function (service role) reads it.
 -- The function creates the VAPID pair itself the first time it runs.

@@ -19,7 +19,7 @@ Personal and shared finance tracker built as a PWA (Progressive Web App).
 |---|---|
 | Frontend | Vanilla HTML + CSS + JS (single `index.html`) |
 | Backend / DB | [Supabase](https://supabase.com) |
-| Auth | PIN-based (4 digits), user records in Supabase |
+| Auth | Supabase Auth (email + password), two accounts, row level security |
 | Distribution | PWA — installable on iOS and Android |
 
 No build step. No frameworks. No dependencies beyond the Supabase JS client (loaded via CDN).
@@ -49,13 +49,14 @@ Finance/
 | Cards | Credit cards with monthly invoice view |
 | Calendar | Transactions by date |
 | Insights | Spending breakdown by category |
-| Settings | Categories, Accounts, Cards, Recurring items, History, Supabase connection |
+| Settings | Categories, Accounts, Cards, Recurring items, History, Notifications, Account |
 
 ## Supabase tables
 
 | Table | Purpose |
 |---|---|
-| `users` | User records with PIN |
+| `users` | The two users |
+| `members` | Which sign-in account is which user; required to read anything |
 | `categories` | Expense and income categories |
 | `accounts` | Bank accounts |
 | `cards` | Credit cards |
@@ -71,7 +72,7 @@ No build required — just open `index.html` in a browser or serve via any stati
 npx serve .
 ```
 
-On first load, go to **Settings → Connection** and enter your Supabase project URL and anon key.
+Sign in with your email and password.
 
 ## Deploying
 

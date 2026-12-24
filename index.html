@@ -182,73 +182,9 @@ h1, h2, h3 {
   margin-bottom: var(--space-7);
 }
 
-.user-select {
-  display: flex;
-  gap: var(--space-3);
-  margin-bottom: var(--space-6);
-  justify-content: center;
-}
-.user-option {
-  flex: 1;
-  max-width: 140px;
-  padding: var(--space-5) var(--space-3);
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  transition: all var(--duration) var(--ease);
-}
-@media (hover: hover) { .user-option:hover {
-  border-color: var(--border-strong);
-  transform: translateY(-2px);
-} }
-.user-option.selected {
-  border-color: var(--text-primary);
-  background: var(--bg-tertiary);
-}
-.user-option-avatar {
-  width: 48px; height: 48px;
-  border-radius: var(--radius-full);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 500;
-  color: white;
-}
-.user-option-avatar.pv { background: var(--pv-color); }
-.user-option-avatar.gigi { background: var(--gigi-color); }
-.user-option-name { font-size: 0.875rem; font-weight: 500; }
-
-.pin-input-wrapper {
-  display: flex;
-  gap: var(--space-3);
-  justify-content: center;
-  margin-bottom: var(--space-5);
-}
-.pin-digit {
-  width: 56px; height: 64px;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-md);
-  text-align: center;
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 500;
-  color: var(--text-primary);
-  transition: all var(--duration) var(--ease);
-  -webkit-text-security: disc;
-  text-security: disc;
-}
-.pin-digit:focus {
-  border-color: var(--text-primary);
-  background: var(--bg-tertiary);
-}
-.pin-digit.filled { border-color: var(--border-strong); }
+.login-form .form-field { text-align: left; }
+.login-form .form-input { font-size: 1rem; }
+.login-form .btn { width: 100%; }
 .login-error {
   color: var(--danger);
   font-size: 0.875rem;
@@ -1577,7 +1513,7 @@ button.more-row:active { background: var(--bg-hover); }
 .top-item-meta { font-size: 0.6875rem; color: var(--text-tertiary); }
 .top-item-amt { font-size: 0.8125rem; font-weight: 600; font-variant-numeric: tabular-nums; flex-shrink: 0; }
 
-/* Connection tab footer (info + version, compact) */
+/* Account tab footer (info + version, compact) */
 .conn-footer-info {
   margin-top: var(--space-5);
   padding-top: var(--space-4);
@@ -3799,29 +3735,18 @@ html { scroll-behavior: smooth; }
     <h1 class="login-logo fade-in">Finance</h1>
     <p class="login-tagline fade-in">Personal · Shared · Simple</p>
 
-    <div class="user-select fade-in" id="user-select">
-      <button class="user-option" data-user="pv">
-        <div class="user-option-avatar pv">P</div>
-        <span class="user-option-name">PV</span>
-      </button>
-      <button class="user-option" data-user="gigi">
-        <div class="user-option-avatar gigi">G</div>
-        <span class="user-option-name">Gigi</span>
-      </button>
-    </div>
-
-    <div id="pin-section" style="display:none;" class="fade-in">
-      <div class="pin-input-wrapper" id="pin-input">
-        <input type="tel" class="pin-digit" maxlength="1" inputmode="numeric" autocomplete="off">
-        <input type="tel" class="pin-digit" maxlength="1" inputmode="numeric" autocomplete="off">
-        <input type="tel" class="pin-digit" maxlength="1" inputmode="numeric" autocomplete="off">
-        <input type="tel" class="pin-digit" maxlength="1" inputmode="numeric" autocomplete="off">
+    <form class="login-form fade-in" id="login-form">
+      <div class="form-field">
+        <label class="form-label" for="login-email">Email</label>
+        <input class="form-input" type="email" id="login-email" name="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required>
       </div>
-      <div class="login-error" id="login-error"></div>
-      <button class="btn-ghost" id="back-btn">← Switch user</button>
-    </div>
-
-    <p class="login-hint fade-in" id="hint-text">Select your profile to continue</p>
+      <div class="form-field">
+        <label class="form-label" for="login-password">Password</label>
+        <input class="form-input" type="password" id="login-password" name="password" autocomplete="current-password" required>
+      </div>
+      <div class="login-error" id="login-error" role="alert"></div>
+      <button class="btn btn-primary" type="submit" id="login-submit">Sign in</button>
+    </form>
   </div>
 </div>
 
@@ -3841,7 +3766,7 @@ html { scroll-behavior: smooth; }
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v194.01</span>
+      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v195.00</span>
       <button class="theme-toggle" id="refresh-btn" aria-label="Refresh app" title="Refresh">
         <svg viewBox="0 0 24 24" fill="none">
           <path d="M21 12a9 9 0 11-3-6.7L21 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -3958,7 +3883,7 @@ html { scroll-behavior: smooth; }
           </button>
           <button class="more-row" data-settings-open="connection">
             <span class="more-tile" style="--c:#22c55e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>
-            <span class="more-row-title">Connection</span>
+            <span class="more-row-title">Account</span>
             <span class="more-row-value" id="set-conn-label"></span><svg class="more-chev" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </button>
           <button class="more-row" data-settings-open="history">
@@ -4078,36 +4003,27 @@ html { scroll-behavior: smooth; }
           <span class="status-dot disconnected" id="conn-tab-dot"></span>
           <div class="conn-status-info">
             <div class="conn-status-label" id="conn-tab-label">Not connected</div>
-            <div class="conn-status-detail" id="conn-tab-detail">Set up your credentials below</div>
+            <div class="conn-status-detail" id="conn-tab-detail"></div>
           </div>
         </div>
 
         <div class="section-header">
-          <span class="section-title">Supabase credentials</span>
+          <span class="section-title">Signed in as</span>
+        </div>
+        <div class="conn-status-row">
+          <div class="conn-status-info">
+            <div class="conn-status-label" id="account-name"></div>
+            <div class="conn-status-detail" id="account-email"></div>
+          </div>
         </div>
 
-        <div class="form-field">
-          <label class="form-label">Project URL</label>
-          <input class="form-input" id="conn-url" placeholder="https://xxxxx.supabase.co" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
-          <div class="form-help">Project Settings → API → Project URL</div>
-        </div>
-
-        <div class="form-field">
-          <label class="form-label">Anon / Public Key</label>
-          <textarea class="form-textarea" id="conn-key" placeholder="eyJhbGciOi..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
-          <div class="form-help">Project Settings → API → anon / public</div>
-        </div>
-
-        <div class="flex gap-3" style="margin-top: var(--space-5);">
-          <button class="btn btn-secondary" id="conn-clear">Clear</button>
-          <button class="btn btn-primary" id="conn-save">Save and connect</button>
-        </div>
+        <button class="btn btn-secondary" id="sign-out-btn" style="width:100%;margin-top:var(--space-5);">Sign out</button>
 
         <div class="conn-footer-info">
           <p class="conn-footer-text">
-            Credentials are stored on your device (localStorage). They aren't sent anywhere except Supabase.
+            Only PV and Gigi can open this data. You stay signed in on this device until you sign out.
           </p>
-          <div class="app-version">Version 194.01 · Dec 24, 2026</div>
+          <div class="app-version">Version 195.00 · Dec 24, 2026</div>
         </div>
       </div>
     </section>
@@ -4281,7 +4197,7 @@ html { scroll-behavior: smooth; }
     </button>
     <button class="more-row" data-more-go="settings" data-more-tab="connection">
       <span class="more-tile" style="--c:#22c55e"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span>
-      <span class="more-row-title">Connection</span>
+      <span class="more-row-title">Account</span>
       <span class="more-row-value" id="more-conn-label"></span><svg class="more-chev" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
     <button class="more-row" data-more-go="settings" data-more-tab="history">
@@ -4290,7 +4206,7 @@ html { scroll-behavior: smooth; }
       <svg class="more-chev" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
   </div>
-  <div class="more-footer">Credentials are stored only on this device.</div>
+  <div class="more-footer">Only PV and Gigi can open this data.</div>
 </div>
 
 <!-- MODAL -->
@@ -4317,7 +4233,7 @@ html { scroll-behavior: smooth; }
    ============================================ */
 const Status = {
   current: 'disconnected',
-  detail: 'Set up Supabase in Settings',
+  detail: '',
 
   set(state, detail = '') {
     this.current = state;
@@ -4354,28 +4270,13 @@ const Status = {
 };
 
 /* ============================================
-   CONNECTION — Credenciais via localStorage
+   CONNECTION
+   Both values are public by design. The data is protected by the sign-in and by the
+   database rules (supabase/auth.sql): without a member's session this key reads nothing.
    ============================================ */
-const CONN_KEY = 'finance_supabase_conn';
-
-const Connection = {
-  get() {
-    try {
-      const data = localStorage.getItem(CONN_KEY);
-      return data ? JSON.parse(data) : null;
-    } catch { return null; }
-  },
-  save(url, key) {
-    localStorage.setItem(CONN_KEY, JSON.stringify({ url, key }));
-  },
-  clear() {
-    localStorage.removeItem(CONN_KEY);
-  },
-  isConfigured() {
-    const c = this.get();
-    return c && c.url && c.key;
-  },
-};
+const SUPABASE_URL = 'https://aehbepjlyjydryqzeqih.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_n7K_5XjtRhm-QxGDV5lPUg_Sgrv9xmw';
+const AUTH_KEY = 'finance_auth';   // where supabase-js keeps this device's session
 
 let db = null;
 
@@ -4471,27 +4372,21 @@ function pendingRecurringInRange(categoryId, childIds, startStr, endStr) {
   return total;
 }
 
+/** Creates the client once. False only when the Supabase script didn't load (offline). */
 function initSupabaseClient() {
-  const conn = Connection.get();
-  if (!conn || !conn.url || !conn.key) {
-    db = null;
-    Status.set('disconnected', 'Set up Supabase in Settings');
-    return false;
-  }
+  if (db) return true;
   if (!window.supabase) {
-    Status.set('disconnected', 'Supabase CDN failed to load');
+    Status.set('disconnected', 'No internet connection');
     return false;
   }
-  try {
-    db = window.supabase.createClient(conn.url, conn.key, {
-      auth: { persistSession: true, autoRefreshToken: true }
-    });
-    return true;
-  } catch (e) {
-    db = null;
-    Status.set('disconnected', 'Invalid URL or key');
-    return false;
-  }
+  db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: AUTH_KEY },
+  });
+  // Session ended (password changed, access removed): back to the sign-in screen.
+  db.auth.onAuthStateChange(event => {
+    if (event === 'SIGNED_OUT' && Auth.getSession()) Auth.clear();
+  });
+  return true;
 }
 
 function setupRealtime() {
@@ -4549,9 +4444,9 @@ async function testConnection() {
   if (!db) return false;
   Status.set('syncing', 'Testing connection…');
   try {
-    const { error } = await db.from('users').select('id').limit(1);
-    if (error) {
-      Status.set('disconnected', 'Error: ' + (error.message || 'no access'));
+    const { data, error } = await db.from('members').select('app_user');
+    if (error || !data.length) {
+      Status.set('disconnected', error ? 'Error: ' + error.message : 'This account has no access');
       return false;
     }
     Status.set('connected', 'Ready');
@@ -4717,9 +4612,9 @@ function filterTransactionsByTag(tag) {
    ============================================ */
 const STORAGE_KEY = 'finance_app_session';
 
-const FALLBACK_USERS = {
-  pv:   { id: 'pv',   name: 'PV',   pin: '1234', color: 'pv'   },
-  gigi: { id: 'gigi', name: 'Gigi', pin: '5678', color: 'gigi' },
+const USERS = {
+  pv:   { id: 'pv',   name: 'PV',   color: 'pv'   },
+  gigi: { id: 'gigi', name: 'Gigi', color: 'gigi' },
 };
 
 /* ============================================
@@ -4826,29 +4721,33 @@ const Auth = {
     try { return JSON.parse(localStorage.getItem(STORAGE_KEY)); }
     catch { return null; }
   },
-  isLoggedIn() { return this.getSession() !== null; },
-  logout() {
+  isLoggedIn() { return this.getSession() !== null && localStorage.getItem(AUTH_KEY) !== null; },
+  /** Forget this device's user and data, and show the sign-in screen. */
+  clear() {
     localStorage.removeItem(STORAGE_KEY);
-    showScreen('login');
-    resetLoginUI();
+    localStorage.removeItem(Data._cacheKey);
+    location.reload();
   },
-  async login(userId, pin) {
-    if (db) {
-      try {
-        const { data, error } = await db.from('users')
-          .select('*').eq('id', userId).eq('pin', pin).single();
-        if (!error && data) {
-          this.setSession(data);
-          return { success: true, user: data };
-        }
-      } catch (e) {}
+  async logout() {
+    try { await db?.auth.signOut({ scope: 'local' }); } catch (e) {}
+    localStorage.removeItem(AUTH_KEY);
+    this.clear();
+  },
+  async login(email, password) {
+    if (!initSupabaseClient()) return { success: false, error: 'No internet connection' };
+    const { error } = await db.auth.signInWithPassword({ email, password });
+    if (error) {
+      return { success: false, error: error.code === 'invalid_credentials' ? 'Wrong email or password' : error.message };
     }
-    const user = FALLBACK_USERS[userId];
-    if (user && user.pin === pin) {
-      this.setSession(user);
-      return { success: true, user };
+    // Which of the two users this account is (supabase/auth.sql).
+    const { data, error: memberError } = await db.from('members').select('app_user');
+    const user = USERS[data?.[0]?.app_user];
+    if (!user) {
+      await db.auth.signOut({ scope: 'local' });
+      return { success: false, error: memberError ? 'Could not sign in. Try again.' : 'This account has no access' };
     }
-    return { success: false, error: 'Incorrect PIN' };
+    this.setSession(user);
+    return { success: true, user };
   },
 };
 
@@ -4890,6 +4789,21 @@ const Data = {
     } catch (e) { return false; }
   },
 
+  /** Supabase returns at most 1000 rows per request, without warning: read block by block.
+      Balances add up every transaction, so a missing block would make them wrong. */
+  async fetchAllTransactions() {
+    const BLOCK = 1000;
+    const byId = new Map();   // a row saved while we read can show up in two blocks
+    for (let from = 0; ; from += BLOCK) {
+      const { data, error } = await db.from('transactions').select('*')
+        .order('date', { ascending: false }).order('created_at', { ascending: false }).order('id')
+        .range(from, from + BLOCK - 1);
+      if (error) throw error;
+      data.forEach(t => byId.set(t.id, t));
+      if (data.length < BLOCK) return [...byId.values()];
+    }
+  },
+
   async loadAll() {
     if (!db) return;
     Status.set('syncing', 'Refreshing…');
@@ -4898,20 +4812,19 @@ const Data = {
         db.from('categories').select('*').order('name'),
         db.from('accounts').select('*').order('name'),
         db.from('cards').select('*').order('name'),
-        db.from('transactions').select('*').order('date', { ascending: false }).order('created_at', { ascending: false }),
+        this.fetchAllTransactions(),
         db.from('subscriptions').select('*').order('billing_day'),
         db.from('budgets').select('*').order('created_at'),
       ]);
       if (cats.error) throw cats.error;
       if (accs.error) throw accs.error;
       if (crds.error) throw crds.error;
-      if (txs.error) throw txs.error;
       if (subs.error) throw subs.error;
       if (budgets.error) throw budgets.error;
       State.categories = cats.data || [];
       State.accounts = accs.data || [];
       State.cards = crds.data || [];
-      State.transactions = txs.data || [];
+      State.transactions = txs;
       State.subscriptions = subs.data || [];
       State.budgets = budgets.data || [];
       await Inbox.load();
@@ -5806,81 +5719,34 @@ function showPage(name) {
   if (name === 'jars') { if (prevIdx !== nextIdx) Jars.detailId = null; Jars.render(); } // Jars hook
 }
 
-function resetLoginUI() {
-  selectedUser = null;
-  document.getElementById('pin-section').style.display = 'none';
-  document.getElementById('user-select').style.display = 'flex';
-  document.getElementById('hint-text').textContent = 'Select your profile to continue';
-  document.querySelectorAll('.pin-digit').forEach(i => { i.value = ''; i.classList.remove('filled'); });
-  document.querySelectorAll('.user-option').forEach(b => b.classList.remove('selected'));
-}
-
 /* ============================================
    LOGIN
    ============================================ */
-let selectedUser = null;
-const userSelect = document.getElementById('user-select');
-const pinSection = document.getElementById('pin-section');
-const hintText = document.getElementById('hint-text');
-const errorEl = document.getElementById('login-error');
-const backBtn = document.getElementById('back-btn');
-const pinInputs = document.querySelectorAll('.pin-digit');
-
-document.querySelectorAll('.user-option').forEach(btn => {
-  btn.addEventListener('click', () => {
-    selectedUser = btn.dataset.user;
-    document.querySelectorAll('.user-option').forEach(b => b.classList.remove('selected'));
-    btn.classList.add('selected');
-    setTimeout(() => {
-      userSelect.style.display = 'none';
-      pinSection.style.display = 'block';
-      hintText.textContent = `Enter ${selectedUser === 'pv' ? 'PV' : 'Gigi'}'s PIN`;
-      pinInputs[0].focus();
-    }, 200);
-  });
-});
-backBtn.addEventListener('click', resetLoginUI);
-
-pinInputs.forEach((input, index) => {
-  input.addEventListener('input', (e) => {
-    const v = e.target.value.replace(/\D/g, '');
-    e.target.value = v;
-    if (v) {
-      e.target.classList.add('filled');
-      if (index < pinInputs.length - 1) pinInputs[index + 1].focus();
-      else tryLogin();
-    }
-  });
-  input.addEventListener('keydown', (e) => {
-    if (e.key === 'Backspace' && !input.value && index > 0) {
-      pinInputs[index - 1].focus();
-      pinInputs[index - 1].value = '';
-      pinInputs[index - 1].classList.remove('filled');
-    }
-  });
-});
-
-async function tryLogin() {
-  const pin = Array.from(pinInputs).map(i => i.value).join('');
-  if (pin.length !== 4 || !selectedUser) return;
-  const result = await Auth.login(selectedUser, pin);
+document.getElementById('login-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const errorEl = document.getElementById('login-error');
+  const passwordEl = document.getElementById('login-password');
+  const btn = document.getElementById('login-submit');
+  errorEl.classList.remove('visible');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="loading"></span>';
+  let result;
+  try {
+    result = await Auth.login(document.getElementById('login-email').value.trim(), passwordEl.value);
+  } catch (err) {
+    result = { success: false, error: 'Could not sign in. Try again.' };
+  }
+  btn.disabled = false;
+  btn.textContent = 'Sign in';
   if (result.success) {
-    document.querySelector('#screen-login .login-content').style.transition = 'opacity 300ms';
-    document.querySelector('#screen-login .login-content').style.opacity = '0';
-    setTimeout(() => {
-      document.querySelector('#screen-login .login-content').style.opacity = '1';
-      enterApp();
-    }, 300);
+    passwordEl.value = '';
+    document.activeElement?.blur();
+    enterApp();
   } else {
     errorEl.textContent = result.error;
     errorEl.classList.add('visible');
-    pinSection.classList.add('shake');
-    setTimeout(() => pinSection.classList.remove('shake'), 300);
-    pinInputs.forEach(i => { i.value = ''; i.classList.remove('filled'); });
-    pinInputs[0].focus();
-    setTimeout(() => errorEl.classList.remove('visible'), 2500);
   }
-}
+});
 
 /* ============================================
    ENTRAR NA APP
@@ -5888,11 +5754,6 @@ async function tryLogin() {
 async function enterApp() {
   showScreen('app');
   App.renderUserBadge();
-
-  if (!Connection.isConfigured()) {
-    Status.set('disconnected', 'Set up Supabase in Settings');
-    return;
-  }
 
   if (!initSupabaseClient()) return;
   Push.sync();
@@ -5940,7 +5801,7 @@ async function enterApp() {
    ============================================ */
 const SETTINGS_SECTION_TITLES = {
   categories: 'Categories', accounts: 'Accounts', 'cards-config': 'Cards',
-  recurring: 'Recurring', history: 'History', connection: 'Connection',
+  recurring: 'Recurring', history: 'History', connection: 'Account',
   notifications: 'Notifications',
 };
 
@@ -6147,9 +6008,11 @@ const Settings = {
   },
 
   renderConnection() {
-    const conn = Connection.get();
-    document.getElementById('conn-url').value = conn?.url || '';
-    document.getElementById('conn-key').value = conn?.key || '';
+    const me = Auth.getSession();
+    document.getElementById('account-name').textContent = me?.name || '';
+    let email = '';
+    try { email = JSON.parse(localStorage.getItem(AUTH_KEY))?.user?.email || ''; } catch (e) {}
+    document.getElementById('account-email').textContent = email;
     Status.render();
   },
 
@@ -11132,8 +10995,7 @@ const Inbox = {
         </div>`;
     }).join('');
 
-    const conn = Connection.get();
-    const fnUrl = conn?.url ? conn.url.replace(/\/+$/, '') + '/functions/v1/capture' : '(set up the Supabase connection first)';
+    const fnUrl = SUPABASE_URL + '/functions/v1/capture';
     const linkTemplate = `${fnUrl}?s=SECRET&valor=45.20&loja=TARGET&cartao=1234&fonte=email&texto=...`;
 
     el.innerHTML = `
@@ -13257,7 +13119,7 @@ const FabMenu = {
 };
 
 document.getElementById('fab-add').addEventListener('click', () => {
-  if (!db) return toast('Set up Supabase first (Connection tab)', 'error');
+  if (!db) return toast('No internet connection', 'error');
   if (State.accounts.length === 0) return toast('Add at least one account first', 'error');
   FabMenu.toggle();
 });
@@ -13348,7 +13210,7 @@ document.addEventListener('click', (e) => {
 
   const addBtn = e.target.closest('[data-add]');
   if (addBtn) {
-    if (!db) return toast('Set up Supabase first (Connection tab)', 'error');
+    if (!db) return toast('No internet connection', 'error');
     const what = addBtn.dataset.add;
     if (what === 'category') openCategoryForm(null, addBtn.dataset.type || 'expense');
     if (what === 'account') openAccountForm(null);
@@ -13598,45 +13460,9 @@ document.addEventListener('click', (e) => {
   // Category filter handled by <select> change event below (not click cycle)
 });
 
-// CONEXÃO
-document.getElementById('conn-save').addEventListener('click', async () => {
-  const btn = document.getElementById('conn-save');
-  const url = document.getElementById('conn-url').value.trim();
-  const key = document.getElementById('conn-key').value.trim();
-
-  if (!url || !key) return toast('Fill in URL and key', 'error');
-  if (!url.startsWith('http')) return toast('Invalid URL (must start with https://)', 'error');
-
-  btn.disabled = true;
-  btn.innerHTML = '<span class="loading"></span>';
-
-  Connection.save(url, key);
-  if (initSupabaseClient()) {
-    const ok = await testConnection();
-    if (ok) {
-      await Data.loadAll();
-      Settings.render();
-      toast('Connected successfully ✓');
-    } else {
-      toast('Connection failed. Check your credentials.', 'error');
-    }
-  } else {
-    toast('Failed to initialize Supabase', 'error');
-  }
-
-  btn.disabled = false;
-  btn.textContent = 'Save and connect';
-});
-
-document.getElementById('conn-clear').addEventListener('click', () => {
-  if (!confirm('Clear credentials? You will lose data access until you set them again.')) return;
-  Connection.clear();
-  db = null;
-  State.categories = [];
-  State.accounts = [];
-  Status.set('disconnected', 'Credentials cleared');
-  Settings.render();
-  toast('Credentials cleared');
+// ACCOUNT
+document.getElementById('sign-out-btn').addEventListener('click', () => {
+  if (confirm('Sign out?')) Auth.logout();
 });
 
 /* ============================================
@@ -13675,8 +13501,7 @@ const Push = {
   },
 
   async call(body) {
-    const conn = Connection.get();
-    const res = await fetch(`${conn.url.replace(/\/+$/, '')}/functions/v1/push`, {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/push`, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
     });
     const data = await res.json().catch(() => ({}));
@@ -13840,8 +13665,12 @@ App.initTheme();
 Status.render();
 
 Push.init();
+localStorage.removeItem('finance_supabase_conn');   // typed-in URL + key, no longer used
 if (Auth.isLoggedIn()) enterApp();
-else showScreen('login');
+else {
+  localStorage.removeItem(STORAGE_KEY);
+  showScreen('login');
+}
 
 // Service Worker cleanup — uninstall any SW from previous versions
 // (we removed PWA features; the sw.js file now self-destructs).

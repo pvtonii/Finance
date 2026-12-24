@@ -19,17 +19,17 @@ create table if not exists public.inbox (
 
 create index if not exists inbox_status_created_idx on public.inbox (status, created_at desc);
 
--- The app (anon key) can read, update and delete. There is NO insert policy:
+-- Signed-in members can read, update and delete (run supabase/auth.sql first). There is NO insert policy:
 -- only the "capture" Edge Function, which uses the service role, can add rows.
 alter table public.inbox enable row level security;
 
-drop policy if exists "inbox app read"   on public.inbox;
-drop policy if exists "inbox app update" on public.inbox;
-drop policy if exists "inbox app delete" on public.inbox;
+drop policy if exists "members read" on public.inbox;
+drop policy if exists "members update" on public.inbox;
+drop policy if exists "members delete" on public.inbox;
 
-create policy "inbox app read"   on public.inbox for select to anon, authenticated using (true);
-create policy "inbox app update" on public.inbox for update to anon, authenticated using (true) with check (true);
-create policy "inbox app delete" on public.inbox for delete to anon, authenticated using (true);
+create policy "members read" on public.inbox for select to authenticated using (exists (select 1 from public.members m where m.auth_id = (select auth.uid())));
+create policy "members update" on public.inbox for update to authenticated using (exists (select 1 from public.members m where m.auth_id = (select auth.uid()))) with check (exists (select 1 from public.members m where m.auth_id = (select auth.uid())));
+create policy "members delete" on public.inbox for delete to authenticated using (exists (select 1 from public.members m where m.auth_id = (select auth.uid())));
 
 -- Live updates in the app when a new alert arrives.
 alter publication supabase_realtime add table public.inbox;

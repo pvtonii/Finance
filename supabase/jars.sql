@@ -27,11 +27,13 @@ alter table public.transactions
 
 create index if not exists transactions_jar_id_idx on public.transactions (jar_id) where jar_id is not null;
 
--- Same open access as the other app tables (Supabase Auth is deferred).
+-- Only signed-in members (run supabase/auth.sql first).
 alter table public.jars enable row level security;
-drop policy if exists "allow anon full access" on public.jars;
-create policy "allow anon full access" on public.jars for all to anon using (true) with check (true);
-grant select, insert, update, delete on public.jars to anon;
+drop policy if exists "members only" on public.jars;
+create policy "members only" on public.jars for all to authenticated
+  using (exists (select 1 from public.members m where m.auth_id = (select auth.uid())))
+  with check (exists (select 1 from public.members m where m.auth_id = (select auth.uid())));
+grant select, insert, update, delete on public.jars to authenticated;
 
 -- Permanent mark on "Bought it!" purchases: the jar's name is copied on insert and can never be
 -- changed afterwards, not even by an edit or by deleting the jar (which clears jar_id).
