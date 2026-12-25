@@ -772,9 +772,41 @@ h1, h2, h3 {
   background: rgba(28,28,30,0);
   backdrop-filter: blur(4px) saturate(180%);
   -webkit-backdrop-filter: blur(4px) saturate(180%);
-  border: 1px solid rgba(255,255,255,0.14);
+  border: 1px solid transparent; /* the visible edge is ::after */
   border-radius: 28px;
-  box-shadow: 0 8px 32px rgba(0,0,0,0.55), 0 2px 8px rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.12);
+  padding: 0 5px;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.55), 0 2px 8px rgba(0,0,0,0.3);
+  touch-action: none; /* a drag moves the pill, not the page */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  --nav-rim: linear-gradient(180deg, rgba(255,255,255,0.42), rgba(255,255,255,0.12) 45%, rgba(255,255,255,0.2));
+}
+/* Glass edge: brighter on top, as if lit from above */
+.bottom-nav::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--nav-rim);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+/* Sliding glass pill, moved by NavPill */
+.nav-pill {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  left: 5px;
+  width: calc((100% - 10px) / 5);
+  border-radius: 23px;
+  background: linear-gradient(180deg, rgba(255,255,255,0.2), rgba(255,255,255,0.09));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.32), inset 0 0 0 0.5px rgba(255,255,255,0.14), 0 2px 8px rgba(0,0,0,0.22);
+  pointer-events: none;
+  will-change: transform;
 }
 .nav-item {
   flex: 1;
@@ -787,24 +819,15 @@ h1, h2, h3 {
   font-size: 0.625rem;
   font-weight: 500;
   letter-spacing: 0.02em;
+  min-width: 0;
   position: relative;
+  z-index: 1;
   transition: color var(--duration) var(--ease);
 }
 @media (hover: hover) { .nav-item:hover { color: var(--text-secondary); } }
-.nav-item:active { transform: scale(0.88); opacity: 0.7; }
-.nav-item.active { color: var(--text-primary); }
-.nav-item svg { width: 22px; height: 22px; stroke-width: 1.75; }
-.nav-item.active::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 24px;
-  height: 2px;
-  background: var(--text-primary);
-  border-radius: var(--radius-full);
-}
+.nav-item.on { color: var(--text-primary); } /* the tab under the pill */
+.nav-item svg { width: 22px; height: 22px; stroke-width: 1.75; transition: transform var(--duration) var(--ease); }
+.bottom-nav.pressing .nav-item.on svg { transform: scale(1.12); }
 
 .empty-state {
   text-align: center;
@@ -1054,8 +1077,12 @@ input[type="date"].form-input { -webkit-appearance: none; appearance: none; }
 /* ===== LIGHT MODE OVERRIDES ===== */
 [data-theme="light"] .bottom-nav {
   background: rgba(255,255,255,0.78);
-  border-color: rgba(0,0,0,0.07);
-  box-shadow: 0 8px 28px rgba(0,0,0,0.10), 0 1px 4px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,0.9);
+  box-shadow: 0 8px 28px rgba(0,0,0,0.10), 0 1px 4px rgba(0,0,0,0.06);
+  --nav-rim: linear-gradient(180deg, #fff, rgba(0,0,0,0.05) 45%, rgba(0,0,0,0.1));
+}
+[data-theme="light"] .nav-pill {
+  background: linear-gradient(180deg, rgba(0,0,0,0.045), rgba(0,0,0,0.085));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.95), inset 0 0 0 0.5px rgba(0,0,0,0.07), 0 1px 4px rgba(0,0,0,0.07);
 }
 [data-theme="light"] .invoice-month-tab.tab-paid { border-color: rgba(22,163,74,0.25); color: rgba(22,163,74,0.75); }
 [data-theme="light"] .invoice-month-tab.tab-upcoming { border-color: rgba(37,99,235,0.25); color: var(--info); }
@@ -3849,7 +3876,7 @@ html { scroll-behavior: smooth; }
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v197.00</span>
+      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v198.00</span>
       <button class="theme-toggle" id="refresh-btn" aria-label="Refresh app" title="Refresh">
         <svg viewBox="0 0 24 24" fill="none">
           <path d="M21 12a9 9 0 11-3-6.7L21 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -4107,7 +4134,7 @@ html { scroll-behavior: smooth; }
           <p class="conn-footer-text">
             Only PV and Gigi can open this data. You stay signed in on this device until you sign out.
           </p>
-          <div class="app-version">Version 197.00 · Dec 25, 2026</div>
+          <div class="app-version">Version 198.00 · Dec 25, 2026</div>
         </div>
       </div>
     </section>
@@ -4155,6 +4182,7 @@ html { scroll-behavior: smooth; }
 </div>
 
 <nav class="bottom-nav">
+  <span class="nav-pill" aria-hidden="true"></span>
   <button class="nav-item active" data-page="dashboard">
     <svg viewBox="0 0 24 24" fill="none">
       <rect x="3" y="3" width="7" height="9" rx="1" stroke="currentColor"/>
@@ -5864,6 +5892,123 @@ function animCounter(el, value, prefix = '', suffix = '') {
   requestAnimationFrame(step);
 }
 
+/* Glass pill of the bottom nav: springs to the current tab, follows the finger while dragged.
+   Positions are in tabs (0 = first), so nothing is measured until a finger is down. */
+const NavPill = {
+  nav: null, pill: null, items: [],
+  x: { v: 0, vel: 0, to: 0 },
+  lift: { v: 0, vel: 0, to: 0 },
+  frame: 0, last: 0, press: null, swallowUntil: 0,
+
+  init() {
+    this.nav = document.querySelector('.bottom-nav');
+    this.pill = this.nav.querySelector('.nav-pill');
+    this.items = [...this.nav.querySelectorAll('.nav-item')];
+    this.nav.addEventListener('pointerdown', e => this.down(e));
+    window.addEventListener('pointermove', e => this.move(e));
+    window.addEventListener('pointerup', e => this.up(e));
+    window.addEventListener('pointercancel', e => { if (e.pointerId === this.press?.id) this.release(); });
+    // After a drag the browser may still click the tab where it began
+    this.nav.addEventListener('click', e => {
+      if (e.isTrusted && performance.now() < this.swallowUntil) { e.stopPropagation(); e.preventDefault(); }
+    }, true);
+    this.x.v = this.restIndex();
+    this.sync();
+    this.draw();
+  },
+  /** Where the pill rests: More while its drawer is open, else the current page's tab. */
+  restIndex() {
+    if (document.getElementById('more-drawer').classList.contains('active')) return this.items.length - 1;
+    return Math.max(0, this.items.findIndex(n => n.classList.contains('active')));
+  },
+  sync() {
+    if (this.nav && !this.press) this.goTo(this.restIndex());
+  },
+  goTo(x) {
+    this.x.to = x;
+    const on = Math.min(this.items.length - 1, Math.max(0, Math.round(x)));
+    this.items.forEach((n, i) => n.classList.toggle('on', i === on));
+    this.run();
+  },
+  /** Finger position in tabs; past either end it gives only a little. */
+  at(e) {
+    const r = this.nav.getBoundingClientRect();
+    const x = (e.clientX - r.left - 5) / ((r.width - 10) / this.items.length) - 0.5;
+    const max = this.items.length - 1;
+    const soft = d => 0.16 * (1 - Math.exp(-d));
+    return x < 0 ? -soft(-x) : x > max ? max + soft(x - max) : x;
+  },
+  down(e) {
+    if (this.press || e.button !== 0) return;
+    this.press = { id: e.pointerId, startX: e.clientX, dragged: false };
+    this.swallowUntil = 0;
+    this.nav.classList.add('pressing');
+    this.lift.to = 1;
+    this.goTo(Math.round(this.at(e)));
+  },
+  move(e) {
+    if (e.pointerId !== this.press?.id) return;
+    if (Math.abs(e.clientX - this.press.startX) > 8) this.press.dragged = true;
+    if (this.press.dragged) this.goTo(this.at(e));
+  },
+  up(e) {
+    if (e.pointerId !== this.press?.id) return;
+    const { dragged } = this.press;
+    const r = this.nav.getBoundingClientRect();
+    const near = e.clientY > r.top - 60 && e.clientY < r.bottom + 60;
+    const item = this.items[Math.round(this.at(e))];
+    if (!dragged && near) {
+      // A plain tap: the browser's own click changes the page; go back if none comes
+      this.release(false);
+      setTimeout(() => this.sync(), 400);
+      return;
+    }
+    this.swallowUntil = performance.now() + 400;
+    const rest = this.restIndex();
+    this.release();
+    if (dragged && near && item !== this.items[rest]) item.click();
+  },
+  release(goBack = true) {
+    this.press = null;
+    this.nav.classList.remove('pressing');
+    this.lift.to = 0;
+    if (goBack) this.sync(); else this.run();
+  },
+  run() {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.x.v = Math.round(this.x.to); this.x.vel = 0;
+      this.lift.v = this.lift.vel = 0;
+      return this.draw();
+    }
+    if (this.frame) return;
+    this.last = performance.now();
+    this.frame = requestAnimationFrame(t => this.step(t));
+  },
+  step(now) {
+    let dt = Math.min(0.05, Math.max(0, (now - this.last) / 1000));
+    this.last = now;
+    const spring = (s, k, c, h) => { s.vel += (k * (s.to - s.v) - c * s.vel) * h; s.v += s.vel * h; };
+    const k = this.press?.dragged ? 900 : 340, c = this.press?.dragged ? 52 : 27;
+    for (; dt > 0; dt -= 0.004) {
+      const h = Math.min(dt, 0.004);
+      spring(this.x, k, c, h);
+      spring(this.lift, 420, 24, h);
+    }
+    const still = s => Math.abs(s.to - s.v) < 0.001 && Math.abs(s.vel) < 0.01;
+    const done = still(this.x) && still(this.lift);
+    if (done) for (const s of [this.x, this.lift]) { s.v = s.to; s.vel = 0; }
+    this.draw();
+    this.frame = done ? 0 : requestAnimationFrame(t => this.step(t));
+  },
+  draw() {
+    const stretch = Math.min(0.22, Math.abs(this.x.vel) * 0.018); // longer and thinner with speed
+    const up = this.lift.v;
+    this.pill.style.transform =
+      `translateX(${(this.x.v * 100).toFixed(2)}%) scale(${(1 + up * 0.1 + stretch).toFixed(4)}, ${(1 + up * 0.14 - stretch * 0.5).toFixed(4)})`;
+    this.nav.style.transform = up ? `scale(${(1 + up * 0.015).toFixed(4)})` : '';
+  },
+};
+
 const PAGE_ORDER = ['dashboard','transactions','cards','calendar','settings','insights','inbox','jars'];
 let _currentPage = 'dashboard';
 
@@ -5893,6 +6038,7 @@ function showPage(name) {
       n.classList.toggle('active', n.dataset.page === name);
     }
   });
+  NavPill.sync();
   document.getElementById('header-title').textContent = PAGE_TITLES[name] || 'Finance';
   document.getElementById('header-back')?.classList.add('hidden');
 
@@ -13390,10 +13536,12 @@ function openMoreDrawer() {
   refreshMoreDrawer();
   moreOverlay.classList.add('active');
   moreDrawer.classList.add('active');
+  NavPill.sync();
 }
 function closeMoreDrawer() {
   moreOverlay.classList.remove('active');
   moreDrawer.classList.remove('active');
+  NavPill.sync();
 }
 if (moreBtn) moreBtn.addEventListener('click', openMoreDrawer);
 if (moreOverlay) moreOverlay.addEventListener('click', closeMoreDrawer);
@@ -13431,6 +13579,7 @@ badge.addEventListener('touchend', endPress);
 document.querySelectorAll('.nav-item').forEach(item => {
   item.addEventListener('click', () => { if (item.dataset.page) showPage(item.dataset.page); });
 });
+NavPill.init();
 
 // FAB — toggle menu
 const FabMenu = {
