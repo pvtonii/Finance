@@ -51,6 +51,11 @@ export function billsDue(today: string, subs: Row[], cards: Row[], charged: Row[
     } else {
       if (!isToday(s.billing_day)) continue;
       if (s.billing_frequency === "yearly" && Number(s.billing_month) !== m) continue;
+      if (s.payments_total && s.first_payment_on && s.billing_frequency !== "yearly") {
+        const [fy, fm] = s.first_payment_on.split("-").map(Number);
+        const n = (y - fy) * 12 + (m - fm) + 1;
+        if (n < 1 || n > s.payments_total) continue;
+      }
       if (s.last_confirmed_month && s.last_confirmed_month.slice(0, 7) >= ym) continue;
     }
     out.push({ name: s.name, amount: Number(s.amount) || 0, owner: s.owner, note: s.card_id ? "on card" : undefined });

@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
       all(() => db.from("categories").select("id,name,type,parent_id").order("name")),
       all(() => db.from("accounts").select("id,name,type,owner").order("name")),
       all(() => db.from("cards").select("id,name,last_digits,credit_limit,closing_day,due_day,owner").order("name")),
-      all(() => db.from("subscriptions").select("name,amount,billing_day,billing_frequency,category_id,card_id,account_id,owner,type,is_active").eq("is_active", true).order("name")),
+      all(() => db.from("subscriptions").select("name,amount,billing_day,billing_frequency,category_id,card_id,account_id,owner,type,is_active,amount_varies,payments_total,first_payment_on").eq("is_active", true).order("name")),
       all(() => db.from("budgets").select("category_id,amount,week_start_day")),
       all(() => db.from("transactions")
         .select("date,type,amount,description,category_id,account_id,card_id,owner,installments_total,installment_number,is_transfer,is_payment,is_refund,is_adjustment,external_to,tags")
@@ -253,9 +253,9 @@ Deno.serve(async (req) => {
     out.push("");
 
     out.push("## Active recurring items (subscriptions, bills, and recurring income like paychecks)");
-    out.push("name | income/expense | amount | how often | billing day | category | account/card | owner");
+    out.push("name | income/expense | amount (~ = estimate, varies) | how often | billing day | category | account/card | owner | payments");
     subs.forEach((s) => out.push(
-      `${s.name} | ${s.type || "expense"} | ${money(Number(s.amount))} | ${s.billing_frequency || "monthly"} | ${s.billing_day ?? "-"} | ${catName(s.category_id)} | ${source(s)} | ${s.owner || "-"}`,
+      `${s.name} | ${s.type || "expense"} | ${s.amount_varies ? "~" : ""}${money(Number(s.amount))} | ${s.billing_frequency || "monthly"} | ${s.billing_day ?? "-"} | ${catName(s.category_id)} | ${source(s)} | ${s.owner || "-"} | ${s.payments_total ? `${s.payments_total} monthly payments, first ${String(s.first_payment_on).slice(0, 7)}` : "no end"}`,
     ));
     out.push("");
 

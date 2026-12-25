@@ -51,6 +51,12 @@ Sign-in and access (`supabase/auth.sql`, then `supabase/auth-close.sql`):
 
 - Supabase returns at most 1000 rows per request, silently. Read all transactions with `Data.fetchAllTransactions()`, never a plain `select`.
 
+## Recurring (`subscriptions`)
+
+- `amount_varies`: Confirm asks for the real amount (`askAmountDialog`), which goes in the transaction and becomes the next estimate.
+- `payments_total` + `first_payment_on` (monthly only, `supabase/recurring.sql`): a fixed number of payments. `billingMonthMatches(s, month1, year)` stops it after the last one, so always pass the year.
+- Long payment plans (over 24, or that may change midway) go here, not in installments: editing an installment group deletes and recreates every row.
+
 ## Supabase tables
 
 `users`, `members`, `categories`, `accounts`, `cards`, `transactions`, `subscriptions`, `activity_log`, `budgets`, `inbox`, `jars`, `push_devices`, `push_config`

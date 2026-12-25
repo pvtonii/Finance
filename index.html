@@ -3849,7 +3849,7 @@ html { scroll-behavior: smooth; }
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v196.01</span>
+      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v197.00</span>
       <button class="theme-toggle" id="refresh-btn" aria-label="Refresh app" title="Refresh">
         <svg viewBox="0 0 24 24" fill="none">
           <path d="M21 12a9 9 0 11-3-6.7L21 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -4107,7 +4107,7 @@ html { scroll-behavior: smooth; }
           <p class="conn-footer-text">
             Only PV and Gigi can open this data. You stay signed in on this device until you sign out.
           </p>
-          <div class="app-version">Version 196.01 · Dec 24, 2026</div>
+          <div class="app-version">Version 197.00 · Dec 25, 2026</div>
         </div>
       </div>
     </section>
@@ -4398,8 +4398,30 @@ function isYearly(s) {
 }
 // Monthly/yearly subs share the same billing_day-of-month logic; a yearly sub
 // only fires in its one configured billing_month (1-indexed).
-function billingMonthMatches(s, month1) {
-  return !isYearly(s) || Number(s.billing_month) === month1;
+// A monthly sub with a fixed number of payments only fires from payment 1 to the last.
+function billingMonthMatches(s, month1, year) {
+  if (isYearly(s)) return Number(s.billing_month) === month1;
+  if (!hasPaymentCount(s)) return true;
+  const n = paymentNumber(s, year, month1);
+  return n >= 1 && n <= s.payments_total;
+}
+function hasPaymentCount(s) {
+  return !!(s.payments_total && s.first_payment_on) && !isYearly(s) && !isIntervalBased(s);
+}
+/** Which payment falls in that month (1 = first). Can be out of range. */
+function paymentNumber(s, year, month1) {
+  const [fy, fm] = s.first_payment_on.split('-').map(Number);
+  return (year - fy) * 12 + (month1 - fm) + 1;
+}
+/** Payments already handled: up to the last confirmed month, or up to last month if none was. */
+function paymentsDone(s) {
+  const now = new Date();
+  const [y, m] = s.last_confirmed_month ? s.last_confirmed_month.split('-').map(Number) : [now.getFullYear(), now.getMonth()];
+  return Math.max(0, Math.min(s.payments_total, paymentNumber(s, y, m)));
+}
+function lastPaymentLabel(firstDate, total) {
+  const [y, m] = firstDate.split('-').map(Number);
+  return new Date(y, m - 1 + total - 1, 1).toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
 }
 // True if a card invoice's due date is this month or earlier (already due or overdue) —
 // used so unpaid balances keep counting toward projections after their due month passes,
@@ -4443,7 +4465,7 @@ function pendingRecurringInRange(categoryId, childIds, startStr, endStr) {
     // Monthly/yearly: project billing_day onto each touched month, skip if already confirmed that month
     monthsToCheck.forEach(key => {
       const [yy, mm] = key.split('-').map(Number);
-      if (!billingMonthMatches(s, mm + 1)) return;
+      if (!billingMonthMatches(s, mm + 1, yy)) return;
       const ym = `${yy}-${String(mm + 1).padStart(2, '0')}`;
       if (s.last_confirmed_month && s.last_confirmed_month.startsWith(ym)) return;
       const lastDay = new Date(yy, mm + 1, 0).getDate();
@@ -5764,6 +5786,44 @@ function confirmDialog(message, { confirmLabel = 'Delete', cancelLabel = 'Cancel
   });
 }
 
+/** Asks for the real amount of a recurring item that varies. Promise<number|null> (null = cancelled). */
+function askAmountDialog(message, suggested) {
+  return new Promise(resolve => {
+    const el = document.createElement('div');
+    el.className = 'confirm-overlay';
+    el.innerHTML = `
+      <div class="confirm-box">
+        <div class="confirm-msg" style="margin-bottom:var(--space-3);">${escapeHtml(message)}</div>
+        <input class="amount-input" type="text" inputmode="decimal" placeholder="$0.00" autocomplete="off" aria-label="Amount" value="${formatAmountInput(suggested)}">
+        <div class="form-help" style="margin:var(--space-2) 0 var(--space-4);">Also becomes the estimate for next time</div>
+        <div class="confirm-actions">
+          <button type="button" class="btn btn-secondary" data-act="cancel">Cancel</button>
+          <button type="button" class="btn btn-primary" data-act="ok">Confirm</button>
+        </div>
+      </div>`;
+    document.body.appendChild(el);
+    const input = el.querySelector('input');
+    attachCurrencyMask(input);
+    requestAnimationFrame(() => el.classList.add('active'));
+    input.focus();
+    const finish = (val) => {
+      el.classList.remove('active');
+      setTimeout(() => el.remove(), 200);
+      resolve(val);
+    };
+    const ok = () => {
+      evaluateCalcField(input);
+      const amount = parseFloat(input.value);
+      if (!amount || amount <= 0) return toast('Please enter a valid amount', 'error');
+      finish(amount);
+    };
+    el.querySelector('[data-act="cancel"]').addEventListener('click', () => finish(null));
+    el.querySelector('[data-act="ok"]').addEventListener('click', ok);
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
+    el.addEventListener('click', (e) => { if (e.target === el) finish(null); });
+  });
+}
+
 /* ============================================
    NAVEGAÇÃO
    ============================================ */
@@ -6161,13 +6221,14 @@ const Settings = {
     const rowIcon = s.card_id ? '🔄' : catIcon;
     const catColor = catParent?.color || null;
     const iconStyle = catColor && !s.card_id ? `background:${catColor}22;color:${catColor};` : '';
-    const inactive = !s.is_active ? ' style="opacity:0.5;"' : '';
+    const done = hasPaymentCount(s) ? paymentsDone(s) : null;
+    const inactive = !s.is_active || (done !== null && done >= s.payments_total) ? ' style="opacity:0.5;"' : '';
 
     return `
       <div class="item-row" data-edit-subscription="${s.id}"${inactive}>
         ${(catChild || catParent) ? catTile(catChild || catParent, { fallback: rowIcon }) : iconTile(s.type === 'income' ? 'banknote' : 'repeat', s.type === 'income' ? 'var(--success)' : 'var(--violet-text)')}
         <div class="item-info">
-          <div class="item-name">${escapeHtml(s.name)}</div>
+          <div class="item-name">${escapeHtml(s.name)} ${done !== null ? `<span class="card-badge installments">${done >= s.payments_total ? 'done' : `${done}/${s.payments_total}`}</span>` : ''}</div>
           <div class="item-meta">
             <span class="owner-tag ${s.owner}">${this.ownerLabel(s.owner)}</span>
             <span>·</span>
@@ -6182,7 +6243,7 @@ const Settings = {
             <span>${sourceLabel}</span>
           </div>
         </div>
-        <div class="item-amount ${s.type === 'income' ? 'text-success' : ''}">${s.type === 'income' ? '+' : ''}${App.formatCurrency(s.amount)}</div>
+        <div class="item-amount ${s.type === 'income' ? 'text-success' : ''}">${s.amount_varies ? '~' : s.type === 'income' ? '+' : ''}${App.formatCurrency(s.amount)}</div>
       </div>
     `;
   },
@@ -6785,6 +6846,16 @@ function openSubscriptionForm(subscription = null, defaultKind = 'subscription',
       <div class="form-help">Day of the month it gets charged / received</div>
     </div>
 
+    <div class="form-field" id="sub-count-field" ${selectedFrequency !== 'monthly' ? 'style="display:none;"' : ''}>
+      <label class="form-label" for="sub-count">Number of payments (optional)</label>
+      <input class="form-input" id="sub-count" type="text" inputmode="numeric" maxlength="3" placeholder="No end" autocomplete="off" value="${s.payments_total || ''}">
+      <div id="sub-first-wrap" style="margin-top:var(--space-3);${s.payments_total ? '' : 'display:none;'}">
+        <label class="form-label" for="sub-first">First payment</label>
+        <input class="form-input" id="sub-first" type="date" value="${s.first_payment_on || localToday()}">
+        <div class="form-help" id="sub-count-help"></div>
+      </div>
+    </div>
+
     <div class="form-field" id="sub-start-field" ${!isIntervalBased({ billing_frequency: selectedFrequency }) ? 'style="display:none;"' : ''}>
       <label class="form-label">Start date</label>
       <input class="form-input" id="sub-start-date" type="date" value="${s.billing_start_date || localToday()}">
@@ -6844,6 +6915,14 @@ function openSubscriptionForm(subscription = null, defaultKind = 'subscription',
       ${ownerToggleHtml(s.owner)}
     </div>
 
+    <div class="form-field">
+      <label class="form-label" style="display:flex;align-items:center;gap:var(--space-2);">
+        <input type="checkbox" id="sub-varies" ${s.amount_varies ? 'checked' : ''} style="width:auto;">
+        Amount varies
+      </label>
+      <div class="form-help">Confirm asks for the real amount and keeps it as the next estimate</div>
+    </div>
+
     ${isEdit ? `
       <div class="form-field">
         <label class="form-label" style="display:flex;align-items:center;gap:var(--space-2);">
@@ -6870,8 +6949,20 @@ function openSubscriptionForm(subscription = null, defaultKind = 'subscription',
       document.getElementById('sub-day-field').style.display = isDayBased ? '' : 'none';
       document.getElementById('sub-month-field').style.display = selectedFrequency === 'yearly' ? '' : 'none';
       document.getElementById('sub-start-field').style.display = isDayBased ? 'none' : '';
+      document.getElementById('sub-count-field').style.display = selectedFrequency === 'monthly' ? '' : 'none';
     });
   });
+
+  const countEl = document.getElementById('sub-count'), firstEl = document.getElementById('sub-first');
+  const updateCountHelp = () => {
+    countEl.value = countEl.value.replace(/\D/g, '');
+    const n = parseInt(countEl.value, 10);
+    document.getElementById('sub-first-wrap').style.display = n ? '' : 'none';
+    document.getElementById('sub-count-help').textContent = n && firstEl.value ? `Last payment: ${lastPaymentLabel(firstEl.value, n)}` : '';
+  };
+  countEl.addEventListener('input', updateCountHelp);
+  firstEl.addEventListener('input', updateCountHelp);
+  updateCountHelp();
 
   document.getElementById('sub-source-toggle')?.querySelectorAll('[data-source]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -6895,6 +6986,9 @@ function openSubscriptionForm(subscription = null, defaultKind = 'subscription',
     const billing_day = isDayBased ? parseInt(document.getElementById('sub-day').value, 10) : 1;
     const billing_month = selectedFrequency === 'yearly' ? parseInt(document.getElementById('sub-month').value, 10) : null;
     const billing_start_date = !isDayBased ? (document.getElementById('sub-start-date').value || null) : null;
+    const payments_total = selectedFrequency === 'monthly' ? (parseInt(countEl.value, 10) || null) : null;
+    const first_payment_on = payments_total ? (firstEl.value || null) : null;
+    const amount_varies = document.getElementById('sub-varies').checked;
     const owner = getSelectedOwner();
     const activeEl = document.getElementById('sub-active');
     const is_active = activeEl ? activeEl.checked : true;
@@ -6902,6 +6996,8 @@ function openSubscriptionForm(subscription = null, defaultKind = 'subscription',
     if (!name) return toast('Please enter a name', 'error');
     if (!amount || amount <= 0) return toast('Please enter a valid amount', 'error');
     if (!isDayBased && !billing_start_date) return toast('Please enter a start date', 'error');
+    if (payments_total > 600) return toast('Too many payments (600 at most)', 'error');
+    if (payments_total && !first_payment_on) return toast('Please enter the first payment date', 'error');
     if (isDayBased && (!billing_day || billing_day < 1 || billing_day > 31)) return toast('Invalid billing day', 'error');
 
     // Warn about duplicate names (only on create or rename)
@@ -6939,7 +7035,7 @@ function openSubscriptionForm(subscription = null, defaultKind = 'subscription',
         name, amount, billing_day, billing_month, type: selectedType,
         account_id, card_id, category_id, owner, is_active,
         billing_frequency: selectedFrequency,
-        billing_start_date,
+        billing_start_date, payments_total, first_payment_on, amount_varies,
         created_by: Auth.getSession()?.userId,
       };
       if (isEdit) {
@@ -9246,13 +9342,17 @@ function openBudgetForm(budget = null) {
 
 /**
  * Confirm a recurrence — creates a real transaction and marks the
- * subscription as confirmed for this month.
+ * subscription as confirmed for this month. realAmount (items whose amount
+ * varies) is what goes in the transaction, and becomes the next estimate.
  */
-async function confirmRecurrence(subscriptionId, specificDate = null) {
+async function confirmRecurrence(subscriptionId, specificDate = null, realAmount = null) {
   const s = State.subscriptions.find(x => x.id === subscriptionId);
   if (!s) return toast('Recurrence not found', 'error');
 
   const isIntervalSub = isIntervalBased(s);
+  const amount = realAmount ?? (Number(s.amount) || 0);
+  const newEstimate = amount !== Number(s.amount) ? { amount } : {};
+  const oldEstimate = amount !== Number(s.amount) ? { amount: s.amount } : {};
   const prevLastConfirmedMonth = s.last_confirmed_month ?? null;
   const today = new Date();
   const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
@@ -9277,7 +9377,7 @@ async function confirmRecurrence(subscriptionId, specificDate = null) {
   try {
     const txData = {
       type: s.type,
-      amount: Number(s.amount) || 0,
+      amount,
       date,
       description: s.name,
       account_id: s.account_id || null,
@@ -9293,16 +9393,16 @@ async function confirmRecurrence(subscriptionId, specificDate = null) {
       if (card) txData.invoice_month = Invoice.computeMonthString(date, card);
     }
     const createdTx = await Data.createTransaction(txData, { silent: true });
-    ActivityLog.record('confirm', 'recurring', `${s.name} · ${App.formatCurrency(Number(s.amount) || 0)}`);
+    ActivityLog.record('confirm', 'recurring', `${s.name} · ${App.formatCurrency(amount)}`);
 
     if (isIntervalSub) {
       // Add date to confirmed_dates, trim entries older than 60 days
       const cutoff = new Date(Date.now() - 60 * 86400000).toISOString().split('T')[0];
       const prev = JSON.parse(s.confirmed_dates || '[]').filter(d => d >= cutoff);
       const newDates = JSON.stringify([...prev, specificDate]);
-      await Data.updateSubscription(s.id, { confirmed_dates: newDates }, { silent: true });
+      await Data.updateSubscription(s.id, { confirmed_dates: newDates, ...newEstimate }, { silent: true });
     } else {
-      await Data.updateSubscription(s.id, { last_confirmed_month: monthKey }, { silent: true });
+      await Data.updateSubscription(s.id, { last_confirmed_month: monthKey, ...newEstimate }, { silent: true });
     }
 
     Dashboard.render();
@@ -9315,9 +9415,9 @@ async function confirmRecurrence(subscriptionId, specificDate = null) {
           await Data.deleteTransaction(createdTx.id);
           if (isIntervalSub) {
             const prev = JSON.parse(s.confirmed_dates || '[]').filter(d => d !== specificDate);
-            await Data.updateSubscription(s.id, { confirmed_dates: JSON.stringify(prev) });
+            await Data.updateSubscription(s.id, { confirmed_dates: JSON.stringify(prev), ...oldEstimate });
           } else {
-            await Data.updateSubscription(s.id, { last_confirmed_month: prevLastConfirmedMonth });
+            await Data.updateSubscription(s.id, { last_confirmed_month: prevLastConfirmedMonth, ...oldEstimate });
           }
           Dashboard.render();
           Transactions.render();
@@ -10298,7 +10398,7 @@ const Calendar = {
         return;
       }
 
-      if (!billingMonthMatches(s, month + 1)) return;
+      if (!billingMonthMatches(s, month + 1, year)) return;
       const day = Number(s.billing_day);
       if (!day) return;
       const d = Math.min(day, this.daysInMonth(year, month));
@@ -12360,7 +12460,7 @@ const Dashboard = {
         });
         return;
       }
-      if (!billingMonthMatches(s, nextMonth + 1)) return;
+      if (!billingMonthMatches(s, nextMonth + 1, nextYear)) return;
       const freq = isYearly(s) ? 'yearly' : null;
       if (s.type === 'income') {
         const day = Number(s.billing_day);
@@ -12445,7 +12545,7 @@ const Dashboard = {
           getOccurrences(s, y, m).forEach(d => { if (!confirmed.includes(d)) dates.push(d); }));
       } else {
         [[nowYear, nowMonth, curYm], [nY, nM, nextYm]].forEach(([y, m, ym]) => {
-          if (!billingMonthMatches(s, m + 1)) return;
+          if (!billingMonthMatches(s, m + 1, y)) return;
           if (s.last_confirmed_month && s.last_confirmed_month.slice(0, 7) >= ym) return;
           const day = Math.min(Number(s.billing_day) || 1, new Date(y, m + 1, 0).getDate());
           dates.push(`${y}-${pad(m + 1)}-${pad(day)}`);
@@ -12480,7 +12580,7 @@ const Dashboard = {
         });
         return;
       }
-      if (!billingMonthMatches(s, nM + 1)) return;
+      if (!billingMonthMatches(s, nM + 1, nY)) return;
       if (s.last_confirmed_month && s.last_confirmed_month.slice(0, 7) >= nextYm) return;
       const day = Math.min(Number(s.billing_day) || 1, new Date(nY, nM + 1, 0).getDate());
       recItems.push({ s, amount, date: `${nextYm}-${pad(day)}` });
@@ -12706,7 +12806,7 @@ const Dashboard = {
 
       // Card-charged subs: include in upcoming for tracking, but don't add to financial totals
       if (s.card_id) {
-        if (!billingMonthMatches(s, today.getMonth() + 1)) return;
+        if (!billingMonthMatches(s, today.getMonth() + 1, today.getFullYear())) return;
         if (!s.last_confirmed_month || !s.last_confirmed_month.startsWith(ym.substring(0, 7))) {
           items.push({ ...s, _tracked: true });
         }
@@ -12733,7 +12833,7 @@ const Dashboard = {
 
       // Yearly — single check against its one configured month, unchanged.
       if (isYearly(s)) {
-        if (!billingMonthMatches(s, today.getMonth() + 1)) return;
+        if (!billingMonthMatches(s, today.getMonth() + 1, today.getFullYear())) return;
         if (s.last_confirmed_month && s.last_confirmed_month.startsWith(ym.substring(0, 7))) return;
         items.push(s);
         if (s.type === 'income') income += amount;
@@ -12753,12 +12853,14 @@ const Dashboard = {
       }
       let y = startYear, m0 = startMonth0;
       while (y < today.getFullYear() || (y === today.getFullYear() && m0 <= today.getMonth())) {
-        const lastDay = new Date(y, m0 + 1, 0).getDate();
-        const day = Math.min(Number(s.billing_day) || 1, lastDay);
-        const occDate = `${y}-${String(m0 + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-        items.push({ ...s, _occurrence_date: occDate });
-        if (s.type === 'income') income += amount;
-        else accountExpense += amount;
+        if (billingMonthMatches(s, m0 + 1, y)) {
+          const lastDay = new Date(y, m0 + 1, 0).getDate();
+          const day = Math.min(Number(s.billing_day) || 1, lastDay);
+          const occDate = `${y}-${String(m0 + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+          items.push({ ...s, _occurrence_date: occDate });
+          if (s.type === 'income') income += amount;
+          else accountExpense += amount;
+        }
         m0++;
         if (m0 > 11) { m0 = 0; y++; }
       }
@@ -12860,9 +12962,15 @@ const Dashboard = {
     `;
 
     container.querySelectorAll('[data-confirm-rec]').forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
+        const s = State.subscriptions.find(x => x.id === btn.dataset.confirmRec);
+        let amount = null;
+        if (s?.amount_varies) {
+          amount = await askAmountDialog(`How much was ${s.name}?`, s.amount);
+          if (amount === null) return;
+        }
         btn.disabled = true; btn.textContent = '✓';
-        confirmRecurrence(btn.dataset.confirmRec, btn.dataset.confirmDate || null);
+        confirmRecurrence(btn.dataset.confirmRec, btn.dataset.confirmDate || null, amount);
       });
     });
     container.querySelectorAll('[data-skip-rec]').forEach(btn => {
@@ -13034,16 +13142,18 @@ const Dashboard = {
     const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
     const fallbackDate = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(Math.min(Number(s.billing_day)||1, lastDay)).padStart(2,'0')}`;
     const itemDate = s._early_date || s._occurrence_date || fallbackDate;
+    const [itemY, itemM] = itemDate.split('-').map(Number);
+    const countLabel = hasPaymentCount(s) ? ` · ${paymentNumber(s, itemY, itemM)}/${s.payments_total}` : '';
 
     return `
       <div class="upcoming-row ${this.dateOutlineClass(itemDate)}">
         ${(catChild || catParent) ? catTile(catChild || catParent, { cls: 'upcoming-icon', fallback: icon, size: 17 }) : iconTile(isIncome ? 'banknote' : 'repeat', isIncome ? 'var(--success)' : 'var(--violet-text)', { cls: 'upcoming-icon', size: 17 })}
         <div class="upcoming-info">
           <div class="upcoming-name"><span class="upcoming-name-text">${escapeHtml(s.name)}</span></div>
-          <div class="upcoming-meta">${metaDate} · ${sourceLabel}</div>
+          <div class="upcoming-meta">${metaDate}${countLabel} · ${sourceLabel}</div>
           ${biweeklyBadge ? `<div class="upcoming-badges">${biweeklyBadge}</div>` : ''}
         </div>
-        <div class="upcoming-amount ${amountClass}">${sign}${App.formatCurrency(s.amount)}</div>
+        <div class="upcoming-amount ${amountClass}">${s.amount_varies ? '~' : sign}${App.formatCurrency(s.amount)}</div>
         <button class="upcoming-confirm" data-confirm-rec="${s.id}" data-confirm-date="${confirmDate}">✓</button>
         <button class="upcoming-skip" data-skip-rec="${s.id}" data-skip-date="${confirmDate}">✗</button>
       </div>
