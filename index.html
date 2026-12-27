@@ -3896,7 +3896,7 @@ html { scroll-behavior: smooth; }
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span class="header-version" style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v199.01</span>
+      <span class="header-version" style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v200.00</span>
       <button class="theme-toggle" id="privacy-btn" aria-label="Hide amounts" title="Hide amounts">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <g class="eye-open"><path d="M2.06 12.35a1 1 0 010-.7 10.75 10.75 0 0119.88 0 1 1 0 010 .7 10.75 10.75 0 01-19.88 0"/><circle cx="12" cy="12" r="3"/></g>
@@ -4160,7 +4160,7 @@ html { scroll-behavior: smooth; }
           <p class="conn-footer-text">
             Only PV and Gigi can open this data. You stay signed in on this device until you sign out.
           </p>
-          <div class="app-version">Version 199.01 · Dec 26, 2026</div>
+          <div class="app-version">Version 200.00 · Dec 27, 2026</div>
         </div>
       </div>
     </section>
@@ -6441,7 +6441,7 @@ const Settings = {
     const source = isCard
       ? State.cards.find(c => c.id === s.card_id)
       : State.accounts.find(a => a.id === s.account_id);
-    const sourceLabel = sourceLabelHtml(source, isCard);
+    const sourceLabel = sourceLabelHtml(source, isCard) + Jars.recurringLabel(s);
     const { parent: catParent, child: catChild } = categoryPath(s.category_id);
     const catIcon = catChild?.icon || catParent?.icon || (s.type === 'income' ? '💰' : '🔁');
     const rowIcon = s.card_id ? '🔄' : catIcon;
@@ -6452,7 +6452,7 @@ const Settings = {
 
     return `
       <div class="item-row" data-edit-subscription="${s.id}"${inactive}>
-        ${(catChild || catParent) ? catTile(catChild || catParent, { fallback: rowIcon }) : iconTile(s.type === 'income' ? 'banknote' : 'repeat', s.type === 'income' ? 'var(--success)' : 'var(--violet-text)')}
+        ${(catChild || catParent) ? catTile(catChild || catParent, { fallback: rowIcon }) : iconTile(s.jar_id ? 'jar' : s.type === 'income' ? 'banknote' : 'repeat', s.type === 'income' ? 'var(--success)' : 'var(--violet-text)')}
         <div class="item-info">
           <div class="item-name">${escapeHtml(s.name)} ${done !== null ? `<span class="card-badge installments">${done >= s.payments_total ? 'done' : `${done}/${s.payments_total}`}</span>` : ''}</div>
           <div class="item-meta">
@@ -7020,6 +7020,11 @@ function openSubscriptionForm(subscription = null, defaultKind = 'subscription',
   // Expense recurrences can be paid from either an account or a card — income always
   // deposits into an account. Pre-select based on kind (edit reflects the existing row).
   let selectedSource = kindType === 'income' ? 'account' : (kind === 'subscription' ? 'card' : 'account');
+  // Jars hook: a recurring deposit takes money from an account and puts it in a jar
+  if (s.jar_id) selectedSource = 'jar';
+  const jarChoices = Jars.openJars();
+  if (s.jar_id && !jarChoices.some(j => j.id === s.jar_id) && Jars.get(s.jar_id)) jarChoices.push(Jars.get(s.jar_id));
+  const showJar = !!s.jar_id || (Jars.enabled() && jarChoices.length > 0);
   let selectedAccountId = s.account_id;
   let selectedCardId = s.card_id;
   let selectedType = kindType;
@@ -7102,9 +7107,19 @@ function openSubscriptionForm(subscription = null, defaultKind = 'subscription',
         <div class="payment-source-toggle" id="sub-source-toggle">
           <button type="button" data-source="account" class="${selectedSource === 'account' ? 'active' : ''}">${inlineIcon('landmark', 14)} Account</button>
           <button type="button" data-source="card" class="${selectedSource === 'card' ? 'active' : ''}">${inlineIcon('credit-card', 14)} Card</button>
+          ${showJar ? `<button type="button" data-source="jar" class="${selectedSource === 'jar' ? 'active' : ''}">${inlineIcon('jar', 14)} To jar</button>` : ''}
         </div>
       </div>
-      <div class="form-field" id="sub-account-field" ${selectedSource !== 'account' ? 'style="display:none;"' : ''}>
+      ${showJar ? `
+      <div class="form-field" id="sub-jar-field" ${selectedSource !== 'jar' ? 'style="display:none;"' : ''}>
+        <label class="form-label" for="sub-jar">Jar</label>
+        <select class="form-select" id="sub-jar">
+          <option value="">— select jar —</option>
+          ${jarChoices.map(j => `<option value="${j.id}" ${j.id === s.jar_id ? 'selected' : ''}>${escapeHtml(j.name)}${j.status === 'open' ? '' : ' (closed)'}</option>`).join('')}
+        </select>
+        <div class="form-help" id="sub-jar-help"></div>
+      </div>` : ''}
+      <div class="form-field" id="sub-account-field" ${selectedSource === 'card' ? 'style="display:none;"' : ''}>
         <label class="form-label">Paid from account</label>
         <select class="form-select" id="sub-account">
           <option value="">— select account —</option>
@@ -7120,7 +7135,7 @@ function openSubscriptionForm(subscription = null, defaultKind = 'subscription',
       </div>
     `}
 
-    <div class="form-field">
+    <div class="form-field" id="sub-category-field" ${selectedSource === 'jar' ? 'style="display:none;"' : ''}>
       <label class="form-label">Category</label>
       <select class="form-select" id="sub-category">
         <option value="">— none —</option>
@@ -7176,6 +7191,7 @@ function openSubscriptionForm(subscription = null, defaultKind = 'subscription',
       document.getElementById('sub-month-field').style.display = selectedFrequency === 'yearly' ? '' : 'none';
       document.getElementById('sub-start-field').style.display = isDayBased ? 'none' : '';
       document.getElementById('sub-count-field').style.display = selectedFrequency === 'monthly' ? '' : 'none';
+      updateJarHelp();
     });
   });
 
@@ -7190,16 +7206,32 @@ function openSubscriptionForm(subscription = null, defaultKind = 'subscription',
   firstEl.addEventListener('input', updateCountHelp);
   updateCountHelp();
 
+  // Jars hook: does this plan add up to the jar's goal?
+  function updateJarHelp() {
+    const help = document.getElementById('sub-jar-help');
+    if (!help) return;
+    const j = Jars.get(document.getElementById('sub-jar').value);
+    const n = selectedFrequency === 'monthly' ? parseInt(countEl.value, 10) : 0;
+    const a = parseFloat(document.getElementById('sub-amount').value.replace(/[^0-9.,]/g, '').replace(',', '.'));
+    help.textContent = 'Confirm moves the money into the jar. It counts as a transfer, not spending.'
+      + (j && n && a ? ` ${n} × ${App.formatCurrency(a)} = ${App.formatCurrency(n * a)}, goal ${App.formatCurrency(j.target)}.` : '');
+  }
+
   document.getElementById('sub-source-toggle')?.querySelectorAll('[data-source]').forEach(btn => {
     btn.addEventListener('click', () => {
       selectedSource = btn.dataset.source;
       document.querySelectorAll('#sub-source-toggle [data-source]').forEach(b => b.classList.toggle('active', b === btn));
-      document.getElementById('sub-account-field').style.display = selectedSource === 'account' ? '' : 'none';
+      document.getElementById('sub-account-field').style.display = selectedSource === 'card' ? 'none' : '';
       document.getElementById('sub-card-field').style.display = selectedSource === 'card' ? '' : 'none';
+      document.getElementById('sub-category-field').style.display = selectedSource === 'jar' ? 'none' : '';
+      if (showJar) document.getElementById('sub-jar-field').style.display = selectedSource === 'jar' ? '' : 'none';
     });
   });
 
   attachCurrencyMask(document.getElementById('sub-amount'));
+  ['sub-amount', 'sub-count'].forEach(id => document.getElementById(id).addEventListener('input', updateJarHelp));
+  document.getElementById('sub-jar')?.addEventListener('change', updateJarHelp);
+  updateJarHelp();
   setTimeout(() => document.getElementById('sub-amount').focus(), 300);
 
   // Save
@@ -7239,11 +7271,16 @@ function openSubscriptionForm(subscription = null, defaultKind = 'subscription',
       if (!ok) return;
     }
 
-    let account_id = null, card_id = null;
+    let account_id = null, card_id = null, jar_id = null;
     if (selectedType === 'income') {
       account_id = document.getElementById('sub-account').value || null;
       if (!account_id) return toast('Please select an account', 'error');
-    } else if (selectedSource === 'account') {
+    } else if (selectedSource === 'account' || selectedSource === 'jar') {
+      if (selectedSource === 'jar') {
+        jar_id = document.getElementById('sub-jar').value || null;
+        if (!jar_id) return toast('Please select a jar', 'error');
+        if (is_active && Jars.get(jar_id)?.status !== 'open') return toast('This jar is closed. Pick another one or turn off Active.', 'error');
+      }
       account_id = document.getElementById('sub-account').value || null;
       if (!account_id) return toast('Please select an account', 'error');
     } else {
@@ -7254,7 +7291,7 @@ function openSubscriptionForm(subscription = null, defaultKind = 'subscription',
     btn.disabled = true;
     btn.innerHTML = '<span class="loading"></span>';
 
-    const category_id = document.getElementById('sub-category').value || null;
+    const category_id = jar_id ? null : (document.getElementById('sub-category').value || null);
 
     try {
       const data = {
@@ -7264,6 +7301,7 @@ function openSubscriptionForm(subscription = null, defaultKind = 'subscription',
         billing_start_date, payments_total, first_payment_on, amount_varies,
         created_by: Auth.getSession()?.userId,
       };
+      if (jar_id || s.jar_id) data.jar_id = jar_id;
       if (isEdit) {
         await Data.updateSubscription(subscription.id, data);
         toast('Updated');
@@ -9575,6 +9613,12 @@ async function confirmRecurrence(subscriptionId, specificDate = null, realAmount
   const s = State.subscriptions.find(x => x.id === subscriptionId);
   if (!s) return toast('Recurrence not found', 'error');
 
+  if (s.jar_id && Jars.get(s.jar_id)?.status !== 'open') { // Jars hook
+    Dashboard.render();
+    return toast('The jar for this item is closed or not loaded. Nothing was moved.', 'error');
+  }
+  const jarBefore = s.jar_id ? Jars.balance(s.jar_id) : 0;
+
   const isIntervalSub = isIntervalBased(s);
   const amount = realAmount ?? (Number(s.amount) || 0);
   const newEstimate = amount !== Number(s.amount) ? { amount } : {};
@@ -9618,8 +9662,11 @@ async function confirmRecurrence(subscriptionId, specificDate = null, realAmount
       const card = State.cards.find(c => c.id === s.card_id);
       if (card) txData.invoice_month = Invoice.computeMonthString(date, card);
     }
-    const createdTx = await Data.createTransaction(txData, { silent: true });
-    ActivityLog.record('confirm', 'recurring', `${s.name} · ${App.formatCurrencyReal(amount)}`);
+    // Jars hook: a recurring deposit is a transfer into the jar (deposit() writes its own log entry)
+    const createdTx = s.jar_id
+      ? await Jars.deposit({ jarId: s.jar_id, accountId: s.account_id, amount, date })
+      : await Data.createTransaction(txData, { silent: true });
+    if (!s.jar_id) ActivityLog.record('confirm', 'recurring', `${s.name} · ${App.formatCurrencyReal(amount)}`);
 
     if (isIntervalSub) {
       // Add date to confirmed_dates, trim entries older than 60 days
@@ -9634,6 +9681,8 @@ async function confirmRecurrence(subscriptionId, specificDate = null, realAmount
     Dashboard.render();
     Transactions.render();
 
+    if (s.jar_id) Jars.afterDeposit(s.jar_id, jarBefore, amount);
+
     toast(`${s.name} confirmed ✓`, 'success', {
       label: 'Undo',
       onClick: async () => {
@@ -9647,6 +9696,7 @@ async function confirmRecurrence(subscriptionId, specificDate = null, realAmount
           }
           Dashboard.render();
           Transactions.render();
+          if (s.jar_id && _currentPage === 'jars') Jars.render();
           toast(`${s.name} undone`);
         } catch (err) {
           toast('Undo failed: ' + err.message, 'error');
@@ -11736,6 +11786,16 @@ const Jars = {
     Data.saveCache();
     return data;
   },
+  /** Recurring deposits into this jar (Settings → Recurring, "To jar") */
+  recurring(id) { return State.subscriptions.filter(s => s.jar_id === id && s.is_active); },
+  recurringLabel(s) {
+    if (!s.jar_id) return '';
+    return ` → ${inlineIcon('jar')} ${escapeHtml(this.get(s.jar_id)?.name || 'Jar')}`;
+  },
+  /** A closed jar takes no more money: turn its recurring deposits off */
+  async stopRecurring(id) {
+    for (const s of this.recurring(id)) await Data.updateSubscription(s.id, { is_active: false });
+  },
   /** True when deposits and returns cancel out in every account, so removing them moves no balance */
   isSettled(rows) {
     const cents = {};
@@ -11764,6 +11824,7 @@ const Jars = {
     State.transactions.forEach(t => { if (t.jar_id === id) t.jar_id = null; }); // the DB does the same (on delete set null)
     const name = this.get(id)?.name || 'Jar';
     State.jars = State.jars.filter(j => j.id !== id);
+    State.subscriptions = State.subscriptions.filter(s => s.jar_id !== id); // same here (on delete cascade)
     Data.saveCache();
     ActivityLog.record('delete', 'jar', name);
   },
@@ -11927,6 +11988,7 @@ const Jars = {
         <div class="jar-meta"><span class="jar-chip" style="--jc:${this.color(j.created_by)}"><b>${this.initials(j.created_by)}</b>created by ${this.who(j.created_by)}</span></div>
         <div class="jar-meta">${statusLine}</div>
         ${!isOpen ? `<div class="jar-dur big">⏱ ${this.duration(j.started_on, j.closed_on)}</div>` : ''}
+        ${isOpen ? this.recurring(j.id).map(s => `<div class="jar-meta">↻ ${s.amount_varies ? '~' : ''}${App.formatCurrency(s.amount)} ${({ weekly: 'every week', quinzenal: 'every 2 weeks', yearly: 'every year' })[s.billing_frequency] || 'every month'}${hasPaymentCount(s) ? ` · ${paymentsDone(s)}/${s.payments_total}` : ''}</div>`).join('') : ''}
         ${pace ? `<div class="jar-pace">${pace}</div>` : ''}
       </div>
       ${isOpen ? `
@@ -11950,6 +12012,7 @@ const Jars = {
     el.querySelector('#jar-delete')?.addEventListener('click', async () => {
       const msg = `Delete "${j.name}"?`
         + (rows.length ? ' Its deposits and returns are deleted too. Account balances stay the same.' : '')
+        + (State.subscriptions.some(s => s.jar_id === j.id) ? ' Its recurring deposit is deleted too.' : '')
         + (purchase ? ' The purchase stays in your expenses.' : '');
       if (!await confirmDialog(msg)) return;
       try {
@@ -11984,6 +12047,7 @@ const Jars = {
     if (!await confirmDialog(msg, { confirmLabel: 'Give up' })) return;
     try {
       await this.returnDeposits(j, this.unreturned(j.id));
+      await this.stopRecurring(j.id);
       await this.updateJar(j.id, { status: 'gave_up', closed_on: localToday(), final_amount: bal });
       ActivityLog.record('update', 'jar', `${j.name} · gave up · ${App.formatCurrencyReal(bal)} sent back`);
       toast('Jar archived, money sent back');
@@ -12073,6 +12137,7 @@ const Jars = {
           is_transfer: false, installments_total: 1, installment_number: 1,
           jar_id: j.id, created_by: Auth.getSession()?.userId,
         });
+        await this.stopRecurring(j.id);
         await this.updateJar(j.id, { status: 'bought', closed_on: date, final_amount: price });
         ActivityLog.record('update', 'jar', `${j.name} · bought for ${App.formatCurrencyReal(price)}`);
         Modal.close();
@@ -13195,6 +13260,7 @@ const Dashboard = {
           amount = await askAmountDialog(`How much was ${s.name}?`, s.amount);
           if (amount === null) return;
         }
+        if (s?.jar_id) Jars.unlockAudio(); // must happen inside the tap (iOS)
         btn.disabled = true; btn.textContent = '✓';
         confirmRecurrence(btn.dataset.confirmRec, btn.dataset.confirmDate || null, amount);
       });
@@ -13338,7 +13404,7 @@ const Dashboard = {
     const source = isCard
       ? State.cards.find(c => c.id === s.card_id)
       : State.accounts.find(a => a.id === s.account_id);
-    const sourceLabel = sourceLabelHtml(source, isCard);
+    const sourceLabel = sourceLabelHtml(source, isCard) + Jars.recurringLabel(s);
     const { parent: catParent, child: catChild } = categoryPath(s.category_id);
     const icon = isCard ? '🔄' : (catChild?.icon || catParent?.icon || (isIncome ? '💰' : '🔁'));
     const sign = isIncome ? '+' : '-';
@@ -13373,7 +13439,7 @@ const Dashboard = {
 
     return `
       <div class="upcoming-row ${this.dateOutlineClass(itemDate)}">
-        ${(catChild || catParent) ? catTile(catChild || catParent, { cls: 'upcoming-icon', fallback: icon, size: 17 }) : iconTile(isIncome ? 'banknote' : 'repeat', isIncome ? 'var(--success)' : 'var(--violet-text)', { cls: 'upcoming-icon', size: 17 })}
+        ${(catChild || catParent) ? catTile(catChild || catParent, { cls: 'upcoming-icon', fallback: icon, size: 17 }) : iconTile(s.jar_id ? 'jar' : isIncome ? 'banknote' : 'repeat', isIncome ? 'var(--success)' : 'var(--violet-text)', { cls: 'upcoming-icon', size: 17 })}
         <div class="upcoming-info">
           <div class="upcoming-name"><span class="upcoming-name-text">${escapeHtml(s.name)}</span></div>
           <div class="upcoming-meta">${metaDate}${countLabel} · ${sourceLabel}</div>

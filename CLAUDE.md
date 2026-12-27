@@ -73,6 +73,7 @@ Sign-in and access (`supabase/auth.sql`, then `supabase/auth-close.sql`):
 - Money goes in via + Transfer → To: Jar. A deposit is one `is_transfer` expense row with `jar_id`; "Send back" / "Give up" add `is_transfer` income rows back to the source account with `jar_ref_id` pointing at the deposit. Jar balance = deposits − returns.
 - "Bought it!" returns the jar money to its accounts, records a normal expense (with `jar_id`, counts as spending) and archives the jar (`status` bought, `closed_on`, `final_amount`). Jars are shared; `created_by` drives the PV/Gigi color.
 - Every "Bought it!" purchase carries `jar_name`, written and locked by the `stamp_jar_purchase` trigger. The gold "Jar: name" chip (lists, card statement) and the note in the edit form read it, so the mark survives edits and deleting the jar.
+- Recurring deposit: a `subscriptions` row with `jar_id` (Recurring → "To jar"). Confirm calls `Jars.deposit`, so it is a transfer, not spending. Closing the jar turns it off (`Jars.stopRecurring`); deleting the jar deletes it (cascade).
 - A jar can be deleted only when its deposits and returns cancel out in every account (`Jars.isSettled`). Deleting removes those `is_transfer` rows too; a "Bought it!" purchase stays as a normal expense.
 - Effects (Web Audio sounds, canvas fireworks) live in the same block. More → "Show Jars" (`finance_jars_enabled` in localStorage) hides the whole feature.
 

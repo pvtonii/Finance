@@ -56,3 +56,14 @@ drop trigger if exists transactions_stamp_jar_purchase on public.transactions;
 create trigger transactions_stamp_jar_purchase
   before insert or update on public.transactions
   for each row execute function public.stamp_jar_purchase();
+
+-- Recurring deposits: a recurring expense with jar_id is a planned deposit, not spending. Confirm moves
+-- the money into the jar. Deleting the jar deletes the plan (as a plain expense it would count as spending).
+-- To remove: delete from subscriptions where jar_id is not null; alter table subscriptions drop column jar_id;
+alter table public.subscriptions
+  add column if not exists jar_id uuid references public.jars(id) on delete cascade;
+alter table public.subscriptions drop constraint if exists subscriptions_jar_from_account;
+alter table public.subscriptions add constraint subscriptions_jar_from_account
+  check (jar_id is null or (type = 'expense' and card_id is null));
+create index if not exists subscriptions_jar_id_idx on public.subscriptions (jar_id) where jar_id is not null;
+notify pgrst, 'reload schema';
