@@ -110,3 +110,4 @@ After changing them, bump `?v=` on the icon and manifest links in `index.html`, 
 - Only the publishable key may be in the code. Never the `service_role`/secret key, function secrets, passwords or emails.
 - Do not add a real service worker with caching; the current `sw.js` intentionally removes any SW. `push-sw.js` only shows notifications: never add a fetch handler or cache to it.
 - Currency formatting is handled by `App.formatCurrency()` — don't format amounts manually.
+- Hide amounts (eye in the header, `Privacy` object, `finance_hide_amounts`, per device): `formatCurrency()` returns `$••••` while on. Text that gets saved (activity log) must use `App.formatCurrencyReal()`, or the dots go to the database. Saved text shown on screen goes through `Privacy.text()`. A new amount field without the `.amount-input` class must be added to the `HIDE AMOUNTS` CSS.

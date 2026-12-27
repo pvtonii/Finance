@@ -418,6 +418,23 @@ h1, h2, h3 {
 } }
 .theme-toggle svg { width: 18px; height: 18px; }
 
+/* HIDE AMOUNTS (Privacy) */
+.eye-off, .hide-amounts .eye-open { display: none; }
+.hide-amounts .eye-off { display: inline; }
+#privacy-btn { margin: 0 -8px 0 -4px; }
+.hide-amounts #privacy-btn { color: var(--text-primary); }
+.hide-amounts :where(.amount-input, #acc-balance, #card-limit, #tr-jar-target):not(.amount-open):not(:placeholder-shown) {
+  -webkit-text-fill-color: transparent;
+  caret-color: transparent;
+  /* "$••••", the same width whatever the amount */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 78 24'%3E%3Cg fill='%23888'%3E%3Ctext x='0' y='19' font-size='20' font-family='-apple-system,sans-serif'%3E$%3C/text%3E%3Ccircle cx='23' cy='12' r='4'/%3E%3Ccircle cx='38' cy='12' r='4'/%3E%3Ccircle cx='53' cy='12' r='4'/%3E%3Ccircle cx='68' cy='12' r='4'/%3E%3C/g%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: auto 16px;
+  background-position: 16px center;
+}
+.hide-amounts .amount-input:not(.amount-open):not(:placeholder-shown) { background-size: auto 28px; background-position: center; }
+.hide-amounts :where(.amount-input, #acc-balance, #card-limit, #tr-jar-target):not(.amount-open)::selection { background: transparent; }
+
 .app-content {
   max-width: 480px;
   margin: 0 auto;
@@ -1126,6 +1143,9 @@ input[type="date"].form-input { -webkit-appearance: none; appearance: none; }
 #screen-app[data-page="insights"] #refresh-btn,
 #screen-app[data-page="inbox"] #refresh-btn { display: none; }
 .header-back:not(.hidden) + .status-dot { display: none; }
+/* Longer titles need the room (the version is also in Settings → Account) */
+#screen-app[data-page="calendar"] .header-version,
+.header-title-wrap:has(.header-back:not(.hidden)) + div .header-version { display: none; }
 .more-group.settings-group { background: var(--bg-secondary); }
 /* Grouped item lists: one rounded container, hairline separators */
 .item-list.grouped {
@@ -3876,7 +3896,13 @@ html { scroll-behavior: smooth; }
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v198.00</span>
+      <span class="header-version" style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v199.00</span>
+      <button class="theme-toggle" id="privacy-btn" aria-label="Hide amounts" title="Hide amounts">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <g class="eye-open"><path d="M2.06 12.35a1 1 0 010-.7 10.75 10.75 0 0119.88 0 1 1 0 010 .7 10.75 10.75 0 01-19.88 0"/><circle cx="12" cy="12" r="3"/></g>
+          <g class="eye-off"><path d="M10.73 5.08a10.74 10.74 0 0111.21 6.57 1 1 0 010 .7 10.75 10.75 0 01-1.44 2.49"/><path d="M14.08 14.16a3 3 0 01-4.24-4.24"/><path d="M17.48 17.5a10.75 10.75 0 01-15.42-5.15 1 1 0 010-.7 10.75 10.75 0 014.45-5.14"/><path d="M2 2l20 20"/></g>
+        </svg>
+      </button>
       <button class="theme-toggle" id="refresh-btn" aria-label="Refresh app" title="Refresh">
         <svg viewBox="0 0 24 24" fill="none">
           <path d="M21 12a9 9 0 11-3-6.7L21 8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -4134,7 +4160,7 @@ html { scroll-behavior: smooth; }
           <p class="conn-footer-text">
             Only PV and Gigi can open this data. You stay signed in on this device until you sign out.
           </p>
-          <div class="app-version">Version 198.00 · Dec 25, 2026</div>
+          <div class="app-version">Version 199.00 · Dec 26, 2026</div>
         </div>
       </div>
     </section>
@@ -4832,7 +4858,7 @@ const ActivityLog = {
             <div class="history-text">
               <strong>${actionLabels[e.action] || e.action}</strong>
               <span class="history-entity">${escapeHtml(e.entity)}</span>
-              <span class="history-desc">${escapeHtml(e.description || '')}</span>
+              <span class="history-desc">${escapeHtml(Privacy.text(e.description || ''))}</span>
             </div>
             <div class="history-meta">
               <span class="inline-avatar ${userClass}" style="width:12px;height:12px;font-size:0.5rem;">${userLetter}</span>
@@ -5131,7 +5157,7 @@ const Data = {
     State.budgets.push(row);
     this._setReady();
     const cat = State.categories.find(c => c.id === row.category_id);
-    ActivityLog.record('create', 'budget', `${cat?.name || '?'} · ${App.formatCurrency(row.amount)}/week`);
+    ActivityLog.record('create', 'budget', `${cat?.name || '?'} · ${App.formatCurrencyReal(row.amount)}/week`);
     return row;
   },
   async updateBudget(id, data) {
@@ -5143,7 +5169,7 @@ const Data = {
     if (idx >= 0) State.budgets[idx] = row;
     this._setReady();
     const cat = State.categories.find(c => c.id === row.category_id);
-    ActivityLog.record('update', 'budget', `${cat?.name || '?'} · ${App.formatCurrency(row.amount)}/week`);
+    ActivityLog.record('update', 'budget', `${cat?.name || '?'} · ${App.formatCurrencyReal(row.amount)}/week`);
     return row;
   },
   async deleteBudget(id) {
@@ -5168,7 +5194,7 @@ const Data = {
     if (error) { Status.set('disconnected', 'Save failed'); throw error; }
     State.subscriptions.push(row);
     this._setReady();
-    ActivityLog.record('create', 'recurring', `${row.name} · ${App.formatCurrency(row.amount)}`);
+    ActivityLog.record('create', 'recurring', `${row.name} · ${App.formatCurrencyReal(row.amount)}`);
     return row;
   },
   async updateSubscription(id, data, { silent = false } = {}) {
@@ -5180,7 +5206,7 @@ const Data = {
     const idx = State.subscriptions.findIndex(s => s.id === id);
     if (idx >= 0) State.subscriptions[idx] = row;
     this._setReady();
-    if (!silent) ActivityLog.record('update', 'recurring', `${row.name} · ${App.formatCurrency(row.amount)}`);
+    if (!silent) ActivityLog.record('update', 'recurring', `${row.name} · ${App.formatCurrencyReal(row.amount)}`);
     return row;
   },
   async deleteSubscription(id) {
@@ -5206,7 +5232,7 @@ const Data = {
     State.transactions.unshift(row);
     this._setReady();
     if (!silent) {
-      const desc = `${row.description || '(no description)'} · ${App.formatCurrency(row.amount)}`;
+      const desc = `${row.description || '(no description)'} · ${App.formatCurrencyReal(row.amount)}`;
       const entity = row.is_payment ? 'payment' : (row.external_to ? 'external transfer' : 'transaction');
       ActivityLog.record('create', entity, desc);
     }
@@ -5225,7 +5251,7 @@ const Data = {
     if (data && data.length) {
       const total = data.reduce((s, r) => s + (Number(r.amount) || 0), 0);
       ActivityLog.record('create', 'installments',
-        `${data[0].description || 'Installments'} · ${data.length}x · ${App.formatCurrency(total)}`);
+        `${data[0].description || 'Installments'} · ${data.length}x · ${App.formatCurrencyReal(total)}`);
     }
     return data;
   },
@@ -5240,7 +5266,7 @@ const Data = {
     const idx = State.transactions.findIndex(t => t.id === id);
     if (idx >= 0) State.transactions[idx] = row;
     this._setReady();
-    const desc = `${row.description || '(no description)'} · ${App.formatCurrency(row.amount)}`;
+    const desc = `${row.description || '(no description)'} · ${App.formatCurrencyReal(row.amount)}`;
     ActivityLog.record('update', 'transaction', desc);
     return row;
   },
@@ -5253,7 +5279,7 @@ const Data = {
     State.transactions = State.transactions.filter(t => t.id !== id);
     this._setReady();
     if (tx) {
-      const desc = `${tx.description || '(no description)'} · ${App.formatCurrency(tx.amount)}`;
+      const desc = `${tx.description || '(no description)'} · ${App.formatCurrencyReal(tx.amount)}`;
       ActivityLog.record('delete', 'transaction', desc);
     }
   },
@@ -5297,7 +5323,7 @@ const Data = {
     (data || []).forEach(r => State.transactions.unshift(r));
     this._setReady();
     ActivityLog.record('create', 'transfer',
-      `${fromAcc?.name || '?'} → ${toAcc?.name || '?'} · ${App.formatCurrency(amount)}`);
+      `${fromAcc?.name || '?'} → ${toAcc?.name || '?'} · ${App.formatCurrencyReal(amount)}`);
     return data;
   },
 
@@ -5336,7 +5362,7 @@ const Data = {
     });
     this._setReady();
     ActivityLog.record('update', 'transfer',
-      `${fromAcc?.name || '?'} → ${toAcc?.name || '?'} · ${App.formatCurrency(amount)}`);
+      `${fromAcc?.name || '?'} → ${toAcc?.name || '?'} · ${App.formatCurrencyReal(amount)}`);
   },
 
   async deleteTransfer(groupId) {
@@ -5673,6 +5699,52 @@ const Invoice = {
 };
 
 
+/* Hide amounts (eye in the header): this device only, stays on until turned off. */
+const Privacy = {
+  KEY: 'finance_hide_amounts',
+  MASK: '$••••',
+  on: localStorage.getItem('finance_hide_amounts') === '1',
+
+  init() {
+    this.apply();
+    document.getElementById('privacy-btn').addEventListener('click', () => this.toggle());
+    // Amount fields stay covered until touched or typed in; leaving the field covers it again.
+    const field = t => t.closest?.('.amount-card')?.querySelector('input') || (t.matches?.('input') ? t : null);
+    document.addEventListener('pointerdown', e => field(e.target)?.classList.add('amount-open'));
+    document.addEventListener('input', e => { if (e.isTrusted) field(e.target)?.classList.add('amount-open'); });
+    document.addEventListener('focusout', e => e.target.classList?.remove('amount-open'));
+  },
+  apply() {
+    document.documentElement.classList.toggle('hide-amounts', this.on);
+    const btn = document.getElementById('privacy-btn');
+    const label = this.on ? 'Show amounts' : 'Hide amounts';
+    btn.setAttribute('aria-label', label);
+    btn.title = label;
+  },
+  toggle() {
+    this.on = !this.on;
+    localStorage.setItem(this.KEY, this.on ? '1' : '0');
+    this.apply();
+    this.refresh();
+  },
+  /** Redraws the current page in place (showPage would lose the open section or card). */
+  refresh() {
+    const y = window.scrollY;
+    const pages = { dashboard: Dashboard, transactions: Transactions, cards: Cards, calendar: Calendar, insights: Insights, inbox: Inbox, jars: Jars, settings: Settings };
+    pages[_currentPage]?.render();
+    if (_currentPage === 'settings' && Settings.section === 'history') ActivityLog.render();
+    Inbox.renderBanner();
+    window.scrollTo(0, y);
+  },
+  /** Covers amounts inside saved text (activity log, original alerts). */
+  text(str) {
+    if (!this.on) return str;
+    return String(str)
+      .replace(/(?:US\$|R\$|\$|USD)\s?\d[\d.,]*\d|(?:US\$|R\$|\$|USD)\s?\d/gi, () => this.MASK)
+      .replace(/\b\d[\d.,]*[.,]\d{2}\b/g, () => '••••');
+  },
+};
+
 const App = {
   initTheme() {
     const saved = localStorage.getItem('theme') || 'dark';
@@ -5694,7 +5766,12 @@ const App = {
       ? '<path d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m12.728 0l-.707-.707M6.343 6.343l-.707-.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>'
       : '<path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/>';
   },
+  /** Amount for the screen: "$••••" while amounts are hidden (eye in the header). */
   formatCurrency(value) {
+    return Privacy.on ? Privacy.MASK : this.formatCurrencyReal(value);
+  },
+  /** Always the real amount: only for text that is saved (activity log), never for the screen. */
+  formatCurrencyReal(value) {
     return new Intl.NumberFormat('en-US', {
       style: 'currency', currency: 'USD',
       minimumFractionDigits: 2, maximumFractionDigits: 2,
@@ -9539,7 +9616,7 @@ async function confirmRecurrence(subscriptionId, specificDate = null, realAmount
       if (card) txData.invoice_month = Invoice.computeMonthString(date, card);
     }
     const createdTx = await Data.createTransaction(txData, { silent: true });
-    ActivityLog.record('confirm', 'recurring', `${s.name} · ${App.formatCurrency(amount)}`);
+    ActivityLog.record('confirm', 'recurring', `${s.name} · ${App.formatCurrencyReal(amount)}`);
 
     if (isIntervalSub) {
       // Add date to confirmed_dates, trim entries older than 60 days
@@ -11452,7 +11529,7 @@ const Inbox = {
             <div class="inbox-item-amount" style="color:var(${p.kind === 'income' ? '--success' : '--danger'})">${p.amount != null ? (p.kind === 'income' ? '+' : '−') + App.formatCurrency(p.amount) : '—'}</div>
           </div>
           <div class="inbox-item-meta">${sourceIcon[i.source] || '📥'} ${cardLabel} · ${escapeHtml(timeLabel)}</div>
-          ${i.raw_text ? `<details class="inbox-item-original"><summary>View original alert</summary><div class="inbox-item-raw">${escapeHtml(i.raw_text)}</div></details>` : ''}
+          ${i.raw_text ? `<details class="inbox-item-original"><summary>View original alert</summary><div class="inbox-item-raw">${escapeHtml(Privacy.text(i.raw_text))}</div></details>` : ''}
           ${dup ? `<div class="inbox-item-flag">⚠️ Possible duplicate of another alert below</div>` : ''}
           ${existing ? `<div class="inbox-item-flag">⚠️ Maybe already added: ${escapeHtml(existing.description || '')} · ${escapeHtml(existing.date)}</div>` : ''}
           <div class="inbox-item-actions">
@@ -11645,7 +11722,7 @@ const Jars = {
     if (error) throw error;
     State.jars.push(data);
     Data.saveCache();
-    ActivityLog.record('create', 'jar', `${name} · goal ${App.formatCurrency(target)}`);
+    ActivityLog.record('create', 'jar', `${name} · goal ${App.formatCurrencyReal(target)}`);
     return data;
   },
   async updateJar(id, patch) {
@@ -11701,7 +11778,7 @@ const Jars = {
       type: 'expense', amount, date, description: description || `To jar: ${j.name}`,
       account_id: accountId, jar_id: jarId,
     }), { silent: true });
-    ActivityLog.record('create', 'jar deposit', `${j.name} · ${App.formatCurrency(amount)}`);
+    ActivityLog.record('create', 'jar deposit', `${j.name} · ${App.formatCurrencyReal(amount)}`);
     return row;
   },
   /** Sends back each given deposit to the account it came from (one income row per deposit) */
@@ -11890,7 +11967,7 @@ const Jars = {
     if (!await confirmDialog(`Send ${App.formatCurrency(d.amount)} back to ${acc?.name || 'the account'}?`, { confirmLabel: 'Send back', danger: false })) return;
     try {
       await this.returnDeposits(j, [d]);
-      ActivityLog.record('create', 'jar return', `${j.name} · ${App.formatCurrency(d.amount)} → ${acc?.name || '?'}`);
+      ActivityLog.record('create', 'jar return', `${j.name} · ${App.formatCurrencyReal(d.amount)} → ${acc?.name || '?'}`);
       toast(`Sent back to ${acc?.name || 'account'}`);
       this.render(); Transactions.render(); Dashboard.render();
     } catch (e) { toast('Error: ' + e.message, 'error'); }
@@ -11905,7 +11982,7 @@ const Jars = {
     try {
       await this.returnDeposits(j, this.unreturned(j.id));
       await this.updateJar(j.id, { status: 'gave_up', closed_on: localToday(), final_amount: bal });
-      ActivityLog.record('update', 'jar', `${j.name} · gave up · ${App.formatCurrency(bal)} sent back`);
+      ActivityLog.record('update', 'jar', `${j.name} · gave up · ${App.formatCurrencyReal(bal)} sent back`);
       toast('Jar archived, money sent back');
       this.render(); Transactions.render(); Dashboard.render();
     } catch (e) { toast('Error: ' + e.message, 'error'); }
@@ -11994,7 +12071,7 @@ const Jars = {
           jar_id: j.id, created_by: Auth.getSession()?.userId,
         });
         await this.updateJar(j.id, { status: 'bought', closed_on: date, final_amount: price });
-        ActivityLog.record('update', 'jar', `${j.name} · bought for ${App.formatCurrency(price)}`);
+        ActivityLog.record('update', 'jar', `${j.name} · bought for ${App.formatCurrencyReal(price)}`);
         Modal.close();
         this.render(); Transactions.render(); Dashboard.render();
         toast(`${j.name} bought in ${this.duration(j.started_on, date)} 🎉`);
@@ -12039,7 +12116,7 @@ const Jars = {
       try {
         if (isEdit) {
           await this.updateJar(j.id, { name, icon, target });
-          ActivityLog.record('update', 'jar', `${name} · goal ${App.formatCurrency(target)}`);
+          ActivityLog.record('update', 'jar', `${name} · goal ${App.formatCurrencyReal(target)}`);
           toast('Jar updated');
         } else {
           const row = await this.createJar({ name, icon, target });
@@ -12538,7 +12615,7 @@ const Dashboard = {
           <div class="recent-info">
             <div class="recent-text">
               <strong>${actionLabels[e.action] || e.action}</strong>
-              <span class="recent-desc">${escapeHtml(e.description || '')}</span>
+              <span class="recent-desc">${escapeHtml(Privacy.text(e.description || ''))}</span>
             </div>
             <div class="recent-meta">
               <span class="inline-avatar ${userClass}" style="width:11px;height:11px;font-size:0.4375rem;">${userLetter}</span>
@@ -14143,6 +14220,7 @@ const Push = {
    INIT
    ============================================ */
 App.initTheme();
+Privacy.init();
 Status.render();
 
 Push.init();
