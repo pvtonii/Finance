@@ -81,14 +81,15 @@ Deno.serve(async (req) => {
   const futureEnd = lastDay(shiftMonth(mes, 6));
 
   try {
-    const [cats, accounts, cards, subs, budgets, txs] = await Promise.all([
+    const [cats, accounts, cards, subs, budgets, jars, txs] = await Promise.all([
       all(() => db.from("categories").select("id,name,type,parent_id").order("name")),
       all(() => db.from("accounts").select("id,name,type,owner").order("name")),
       all(() => db.from("cards").select("id,name,last_digits,credit_limit,closing_day,due_day,owner").order("name")),
-      all(() => db.from("subscriptions").select("name,amount,billing_day,billing_frequency,category_id,card_id,account_id,owner,type,is_active,amount_varies,payments_total,first_payment_on").eq("is_active", true).order("name")),
+      all(() => db.from("subscriptions").select("name,amount,billing_day,billing_frequency,category_id,card_id,account_id,owner,type,is_active,amount_varies,payments_total,first_payment_on,jar_id").eq("is_active", true).order("name")),
       all(() => db.from("budgets").select("category_id,amount,week_start_day")),
+      all(() => db.from("jars").select("id,name").order("name")),
       all(() => db.from("transactions")
-        .select("date,type,amount,description,category_id,account_id,card_id,owner,installments_total,installment_number,is_transfer,is_payment,is_refund,is_adjustment,external_to,tags")
+        .select("date,type,amount,description,category_id,account_id,card_id,owner,installments_total,installment_number,is_transfer,is_payment,is_refund,is_adjustment,external_to,tags,jar_id")
         .gte("date", `${first}-01`).lte("date", futureEnd).order("date")),
     ]);
 
@@ -101,11 +102,15 @@ Deno.serve(async (req) => {
     };
     const cardById = new Map(cards.map((c) => [c.id, c]));
     const accById = new Map(accounts.map((a) => [a.id, a]));
+    const jarById = new Map(jars.map((j) => [j.id, j]));
+    const jarName = (id: string) => jarById.get(id)?.name || "?";
     const source = (t: Row) =>
       t.card_id ? `card ${cardById.get(t.card_id)?.name || "?"}`
       : t.account_id ? `account ${accById.get(t.account_id)?.name || "?"}` : "-";
     const flags = (t: Row) => [
-      t.is_transfer && "transfer between own accounts",
+      t.is_transfer && (t.jar_id
+        ? `${t.type === "expense" ? "deposit into" : "money back from"} savings jar "${jarName(t.jar_id)}"`
+        : "transfer between own accounts"),
       t.is_payment && "card bill payment",
       t.is_refund && "refund",
       isReimb(t) && "friend reimbursement",
@@ -140,10 +145,11 @@ Deno.serve(async (req) => {
     out.push("");
     out.push("## How to read this data");
     out.push("- Two people share this tracker: pv and gigi. 'owner' says whose transaction it is.");
-    out.push("- Real spending = expenses that are NOT 'transfer between own accounts', 'card bill payment' or 'balance adjustment'.");
+    out.push("- Real spending = expenses that are NOT 'transfer between own accounts', 'deposit into savings jar', 'card bill payment' or 'balance adjustment'.");
     out.push("- A 'card bill payment' moves money from a bank account to pay a card; the purchases were already counted on the card. Do not count it twice.");
     out.push("- Card purchases are listed on the purchase date, not the bill date.");
     out.push("- 'refund' is money back from a purchase; it reduces spending rather than being income.");
+    out.push("- Savings jars: money set aside for a goal. Deposits are not spending and money back is not income. The purchase itself, when it happens, is a normal expense.");
     out.push("- Installments: each installment is its own row on its own month.");
     out.push("- 'Friend reimbursements' are friends paying back their share of a split expense (shared phone plan, trip, dinner). They are NOT real income: the matching expense was paid in full and then partly returned. Judge a bill, trip or category by its NET cost (spent minus reimbursed) and base percentages on OWN income.");
     out.push("- Tags (#name) group a trip or event; see the 'Trips and events' section for their net cost.");
@@ -253,9 +259,9 @@ Deno.serve(async (req) => {
     out.push("");
 
     out.push("## Active recurring items (subscriptions, bills, and recurring income like paychecks)");
-    out.push("name | income/expense | amount (~ = estimate, varies) | how often | billing day | category | account/card | owner | payments");
+    out.push("name | income/expense/savings (savings = deposit into a jar, not spending) | amount (~ = estimate, varies) | how often | billing day | category | account/card | owner | payments");
     subs.forEach((s) => out.push(
-      `${s.name} | ${s.type || "expense"} | ${s.amount_varies ? "~" : ""}${money(Number(s.amount))} | ${s.billing_frequency || "monthly"} | ${s.billing_day ?? "-"} | ${catName(s.category_id)} | ${source(s)} | ${s.owner || "-"} | ${s.payments_total ? `${s.payments_total} monthly payments, first ${String(s.first_payment_on).slice(0, 7)}` : "no end"}`,
+      `${s.name} | ${s.jar_id ? "savings" : s.type || "expense"} | ${s.amount_varies ? "~" : ""}${money(Number(s.amount))} | ${s.billing_frequency || "monthly"} | ${s.billing_day ?? "-"} | ${s.jar_id ? "-" : catName(s.category_id)} | ${source(s)}${s.jar_id ? ` -> jar ${jarName(s.jar_id)}` : ""} | ${s.owner || "-"} | ${s.payments_total ? `${s.payments_total} monthly payments, first ${String(s.first_payment_on).slice(0, 7)}` : "no end"}`,
     ));
     out.push("");
 
