@@ -3896,7 +3896,7 @@ html { scroll-behavior: smooth; }
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span class="header-version" style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v199.00</span>
+      <span class="header-version" style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v199.01</span>
       <button class="theme-toggle" id="privacy-btn" aria-label="Hide amounts" title="Hide amounts">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <g class="eye-open"><path d="M2.06 12.35a1 1 0 010-.7 10.75 10.75 0 0119.88 0 1 1 0 010 .7 10.75 10.75 0 01-19.88 0"/><circle cx="12" cy="12" r="3"/></g>
@@ -4160,7 +4160,7 @@ html { scroll-behavior: smooth; }
           <p class="conn-footer-text">
             Only PV and Gigi can open this data. You stay signed in on this device until you sign out.
           </p>
-          <div class="app-version">Version 199.00 · Dec 26, 2026</div>
+          <div class="app-version">Version 199.01 · Dec 26, 2026</div>
         </div>
       </div>
     </section>
@@ -5768,7 +5768,9 @@ const App = {
   },
   /** Amount for the screen: "$••••" while amounts are hidden (eye in the header). */
   formatCurrency(value) {
-    return Privacy.on ? Privacy.MASK : this.formatCurrencyReal(value);
+    // The minus sign stays, so it doesn't blink when amounts are hidden or shown
+    if (Privacy.on) return (Number(value) < 0 ? '-' : '') + Privacy.MASK;
+    return this.formatCurrencyReal(value);
   },
   /** Always the real amount: only for text that is saved (activity log), never for the screen. */
   formatCurrencyReal(value) {
@@ -5955,6 +5957,7 @@ const PAGE_TITLES = {
 
 /* Animated number counter — easeOutExpo */
 function animCounter(el, value, prefix = '', suffix = '') {
+  if (Privacy.on) { el.textContent = prefix + App.formatCurrency(value) + suffix; return; }
   const duration = 600;
   const start = performance.now();
   const absVal = Math.abs(value);
