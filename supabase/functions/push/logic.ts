@@ -23,6 +23,43 @@ export function inboxText(item: Row, card: Row | null): string {
   return String(item.raw_text || "New alert").slice(0, 120);
 }
 
+const WHO: Row = { pv: "PV", gigi: "Gigi" };
+
+/** What to say about the rows of one insert. `names` maps account, card, category and jar ids to names. */
+export function addedText(rows: Row[], names: Row): { title: string; body: string } | null {
+  const t = rows.find((r) => r.type === "expense") || rows[0];
+  // "Bought it!" first returns the jar money, then records the purchase: only the purchase is news.
+  if (!t || (t.jar_ref_id && String(t.description || "").startsWith("Used for purchase:"))) return null;
+
+  const total = rows.reduce((s, r) => s + Number(r.amount), 0);
+  const from = names[t.account_id] || names[t.card_id];
+  let what = t.type === "income" ? "added income" : "added an expense";
+  let parts: unknown[] = [t.description, money(total), names[t.category_id], from];
+
+  if (t.is_transfer && t.jar_id) {
+    what = t.type === "income" ? "took money out of a jar" : "put money in a jar";
+    parts = [names[t.jar_id], money(total), from];
+  } else if (t.is_transfer) {
+    const to = rows.find((r) => r.type === "income");
+    what = "made a transfer";
+    parts = [money(Number(t.amount)), [from, names[to?.account_id]].filter(Boolean).join(" → ")];
+  } else if (t.is_payment) {
+    what = "paid a card";
+    parts = [names[t.paid_card_id] || t.description, money(total), from];
+  } else if (t.external_to) {
+    what = "sent money";
+    parts = [t.external_to, money(total), from];
+  } else if (t.is_adjustment) {
+    what = "adjusted a card statement";
+    parts = [from, (t.type === "income" ? "-" : "+") + money(total)];
+  } else if (t.is_refund) {
+    what = "added a refund";
+  } else if (rows.length > 1) {
+    parts[1] = `${money(total)} in ${rows.length}x`;
+  }
+  return { title: `${WHO[t.created_by] || "Someone"} ${what}`, body: parts.filter(Boolean).join(" · ") };
+}
+
 const DAY = 86400000;
 const utc = (iso: string) => Date.parse(iso + "T00:00:00Z");
 

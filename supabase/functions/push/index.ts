@@ -4,13 +4,14 @@
 //   {action:"key"}             → the public key a device needs to subscribe (anyone)
 //   {action:"test", endpoint}  → a test notification to one registered device
 //   {action:"inbox", id}       → new alert from Muse (database trigger, needs x-push-secret)
+//   {action:"added", ids}      → rows someone just added, for the other person (same; supabase/push-added.sql)
 //   {action:"tick"}            → daily notifications that are due now (cron, needs x-push-secret)
 //
 // Deploy with "Verify JWT" turned OFF (the checks are below).
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
-import { type Bill, billsDue, cardByLast4, inboxText, money, mine, type Row } from "./logic.ts";
+import { addedText, type Bill, billsDue, cardByLast4, inboxText, money, mine, type Row } from "./logic.ts";
 
 const db = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -90,6 +91,21 @@ async function onInbox(c: Row, id: string) {
   return done.filter(Boolean).length;
 }
 
+async function onAdded(c: Row, ids: string[]) {
+  const rows = await q(db.from("transactions").select("*").in("id", ids));
+  if (!rows.length) return 0;
+  const [devices, ...lists] = await Promise.all([
+    q(db.from("push_devices").select("*").eq("added_on", true).neq("user_id", rows[0].created_by)),
+    ...["accounts", "cards", "categories", "jars"].map((t) => q(db.from(t).select("id,name"))),
+  ]);
+  const text = addedText(rows, Object.fromEntries(lists.flat().map((x: Row) => [x.id, x.name])));
+  if (!text) return 0;
+  const done = await Promise.all(devices.map((d: Row) =>
+    send(c, d, { ...text, page: "transactions", tag: `added-${rows[0].id}` })
+  ));
+  return done.filter(Boolean).length;
+}
+
 async function dailyInbox(device: Row): Promise<Message | null> {
   const [items, cards] = await Promise.all([
     q(db.from("inbox").select("*").eq("status", "pending").order("created_at", { ascending: false })),
@@ -155,6 +171,7 @@ Deno.serve(async (req) => {
     }
     if (req.headers.get("x-push-secret") !== c.secret) return json(401, { error: "invalid key" });
     if (body.action === "inbox") return json(200, { sent: await onInbox(c, String(body.id)) });
+    if (body.action === "added") return json(200, { sent: await onAdded(c, (body.ids || []).map(String)) });
     if (body.action === "tick") return json(200, await tick(c));
     return json(400, { error: "unknown action" });
   } catch (e) {

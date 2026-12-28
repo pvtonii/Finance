@@ -85,8 +85,9 @@ Sign-in and access (`supabase/auth.sql`, then `supabase/auth-close.sql`):
 ## Push notifications
 
 - `Push` object in `index.html` (Settings → Notifications), `push-sw.js`, Edge Function `push` (`supabase/functions/push/`, Verify JWT off) and `supabase/push.sql`.
-- Two notifications: a new Muse alert (`inbox` insert trigger → function, right away or as a daily reminder) and payments due today (unpaid card statements, recurring bills, subscriptions). Choices and times are per device, in `push_devices`.
+- Three notifications: a new Muse alert (`inbox` insert trigger → function, right away or as a daily reminder) and payments due today (unpaid card statements, recurring bills, subscriptions), and a new entry by the other person (`supabase/push-added.sql`). Choices and times are per device, in `push_devices`.
 - pg_cron job `push-tick` runs every minute and calls the function only when `push.due` has something, in the device's time zone. If it can't deliver, it retries for 30 minutes.
+- New entries: the `transactions_push` trigger fires once per insert statement and skips rows where `created_at` ≠ `updated_at`. An edit that deletes and recreates rows must pass the original `created_at`, or it notifies as new. `addedText` in `logic.ts` writes the text. The "Whose" choice doesn't apply to it.
 - `push_config` holds the VAPID keys and the trigger/cron secret, readable only by the service role. Changing the VAPID keys breaks every registered device.
 - The "due today" rules in `logic.ts` mirror `calcRecurrencesPending` and `Invoice`: change them together.
 - iPhone: only works in the installed app (Add to Home Screen).

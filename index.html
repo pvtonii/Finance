@@ -3910,7 +3910,7 @@ html { scroll-behavior: smooth; }
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span class="header-version" style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v201.00</span>
+      <span class="header-version" style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v202.00</span>
       <button class="theme-toggle" id="privacy-btn" aria-label="Hide amounts" title="Hide amounts">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <g class="eye-open"><path d="M2.06 12.35a1 1 0 010-.7 10.75 10.75 0 0119.88 0 1 1 0 010 .7 10.75 10.75 0 01-19.88 0"/><circle cx="12" cy="12" r="3"/></g>
@@ -4176,7 +4176,7 @@ html { scroll-behavior: smooth; }
           <p class="conn-footer-text">
             Only PV and Gigi can open this data. You stay signed in on this device until you sign out.
           </p>
-          <div class="app-version">Version 201.00 · Dec 27, 2026</div>
+          <div class="app-version">Version 202.00 · Dec 28, 2026</div>
         </div>
       </div>
     </section>
@@ -5240,9 +5240,10 @@ const Data = {
   async createTransaction(data, { silent = false } = {}) {
     if (!db) throw new Error('Supabase not configured');
     Status.set('syncing', 'Saving…');
-    // Always stamp with device timestamp
+    // Always stamp with device timestamp. An edit that recreates the row passes the original created_at:
+    // equal stamps mean "new", and only new rows notify the other person (supabase/push-added.sql).
     const now = new Date().toISOString();
-    const payload = { ...data, created_at: now, updated_at: now };
+    const payload = { ...data, created_at: data.created_at || now, updated_at: now };
     const { data: row, error } = await db.from('transactions').insert([payload]).select().single();
     if (error) { Status.set('disconnected', 'Save failed'); throw error; }
     State.transactions.unshift(row);
@@ -5259,7 +5260,7 @@ const Data = {
     if (!db) throw new Error('Supabase not configured');
     Status.set('syncing', 'Saving installments…');
     const now = new Date().toISOString();
-    const stamped = rows.map(r => ({ ...r, created_at: now, updated_at: now }));
+    const stamped = rows.map(r => ({ ...r, created_at: r.created_at || now, updated_at: now })); // see createTransaction
     const { data, error } = await db.from('transactions').insert(stamped).select();
     if (error) { Status.set('disconnected', 'Failed saving installments'); throw error; }
     (data || []).forEach(r => State.transactions.unshift(r));
@@ -8551,6 +8552,7 @@ function openTransactionForm(transaction = null) {
             const card = isCardGroup ? State.cards.find(c => c.id === firstMember.card_id) : null;
             for (const m of installmentGroupMembers) await Data.deleteTransaction(m.id);
             const newGroupId = crypto.randomUUID();
+            baseData.created_at = firstMember.created_at; // an edit, not a new entry
             const eachAmount = Math.round((amount / installments) * 100) / 100;
             const lastAmount = Math.round((amount - eachAmount * (installments - 1)) * 100) / 100;
             const rows = [];
@@ -9254,6 +9256,7 @@ function openTransferForm(opts = null) {
           toast('Transfer updated');
         } else if (transferGroupId) {
           // Was internal transfer, now external: delete pair and create new external
+          row.created_at = State.transactions.find(x => x.transfer_group_id === transferGroupId)?.created_at; // an edit, not a new entry
           await Data.deleteTransfer(transferGroupId);
           row.created_by = Auth.getSession()?.userId;
           await Data.createTransaction(row);
@@ -14115,7 +14118,7 @@ document.getElementById('sign-out-btn').addEventListener('click', () => {
  * ============================================ */
 const Push = {
   KEY: 'finance_push',
-  DEFAULTS: { scope: 'all', inbox_mode: 'now', inbox_time: '20:00', bills_on: true, bills_time: '09:00' },
+  DEFAULTS: { scope: 'all', inbox_mode: 'now', inbox_time: '20:00', bills_on: true, bills_time: '09:00', added_on: true },
   DISMISSED: 'finance_push_dismissed',   // "off" is a choice on this device: don't offer again
   busy: false,
   previous: [],   // this user's registrations from other installs, when this one has none
@@ -14129,7 +14132,7 @@ const Push = {
 
   /** Opening from a notification: ?open=inbox on a cold start, a message when the app is already open. */
   init() {
-    const go = page => ['inbox', 'dashboard'].includes(page) ? page : null;
+    const go = page => ['inbox', 'dashboard', 'transactions'].includes(page) ? page : null;
     const url = new URL(location.href);
     const page = go(url.searchParams.get('open'));
     if (url.searchParams.has('open')) {
@@ -14171,12 +14174,17 @@ const Push = {
   async save(extra = {}) {
     const sub = await this.subscription();
     const { keys } = sub.toJSON();
-    const { error } = await db.from('push_devices').upsert({
+    const row = {
       endpoint: sub.endpoint, p256dh: keys.p256dh, auth: keys.auth,
       user_id: Auth.getSession()?.userId || 'pv',
       tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York',
       ...this.prefs(), ...extra,
-    });
+    };
+    let { error } = await db.from('push_devices').upsert(row);
+    if (error?.code === 'PGRST204' && error.message.includes('added_on')) { // supabase/push-added.sql not run yet
+      delete row.added_on;
+      ({ error } = await db.from('push_devices').upsert(row));
+    }
     if (error) throw error;
     // The phone replaced its address: drop the old one so nothing arrives twice.
     const old = localStorage.getItem('finance_push_endpoint');
@@ -14238,7 +14246,7 @@ const Push = {
     // (Another device that is still in use registers itself again the next time it opens.)
     const prefs = this.prefs(), old = this.previous[0], marks = {};
     if (old) {
-      for (const k in this.DEFAULTS) prefs[k] = k.endsWith('_time') ? old[k].slice(0, 5) : old[k];
+      for (const k in this.DEFAULTS) if (old[k] != null) prefs[k] = k.endsWith('_time') ? old[k].slice(0, 5) : old[k];
       marks.bills_last = old.bills_last;
       marks.inbox_last = old.inbox_last;
     }
@@ -14301,6 +14309,7 @@ const Push = {
       return;
     }
     const on = this.isOn(), p = this.prefs();
+    const other = Auth.getSession()?.userId === 'gigi' ? 'PV' : 'Gigi';
     const sw = (id, checked, label) =>
       `<button class="more-switch" data-push="${id}" role="switch" aria-checked="${checked}" aria-label="${label}"></button>`;
     const time = (id, label) => `
@@ -14313,7 +14322,7 @@ const Push = {
         <div class="more-row"><span class="more-row-title">On this device</span>${sw('on', on, 'Notifications on this device')}</div>
       </div>
       ${Notification.permission === 'denied' ? '<div class="push-hint">Blocked by the phone. Allow it in iPhone Settings → Notifications → Finance.</div>' : ''}
-      ${!on ? '<div class="push-hint">Turn on to hear about new purchases from Muse and payments due today. You choose the time of each one.</div>' : `
+      ${!on ? '<div class="push-hint">Turn on to hear about new purchases from Muse, payments due today and what ${other} adds. You choose the time of each one.</div>' : `
       <div class="more-group-label">Purchases from Muse</div>
       <div class="more-group settings-group">
         <label class="more-row"><span class="more-row-title">Notify me</span>
@@ -14331,9 +14340,15 @@ const Push = {
       </div>
       <div class="push-hint">Unpaid card statements, bills and subscriptions for that day. Nothing due, no notification.</div>
 
+      <div class="more-group-label">Added by ${other}</div>
+      <div class="more-group settings-group">
+        <div class="more-row"><span class="more-row-title">New entries</span>${sw('added_on', p.added_on, `New entries added by ${other}`)}</div>
+      </div>
+      <div class="push-hint">Right away, for every new expense, income, transfer or payment ${other} saves. Edits and deletions don't notify.</div>
+
       <div class="more-group-label">General</div>
       <div class="more-group settings-group">
-        <label class="more-row"><span class="more-row-title">Whose</span>
+        <label class="more-row"><span class="more-row-title">Whose alerts and bills</span>
           <select class="push-input" data-push="scope">${option('all', p.scope, 'PV and Gigi')}${option('mine', p.scope, 'Only mine')}</select></label>
         <button class="more-row" data-push="test"><span class="more-row-title">Send a test</span></button>
       </div>`}`;
@@ -14341,7 +14356,7 @@ const Push = {
     el.querySelectorAll('[data-push]').forEach(c => {
       const id = c.dataset.push;
       if (id === 'on') c.addEventListener('click', () => this.run(() => this.isOn() ? this.turnOff() : this.turnOn()));
-      else if (id === 'bills_on') c.addEventListener('click', () => this.run(() => this.set({ bills_on: !p.bills_on })));
+      else if (id === 'bills_on' || id === 'added_on') c.addEventListener('click', () => this.run(() => this.set({ [id]: !p[id] })));
       else if (id === 'test') c.addEventListener('click', () => this.run(async () => {
         await this.save();
         await this.call({ action: 'test', endpoint: localStorage.getItem('finance_push_endpoint') });
