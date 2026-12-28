@@ -90,6 +90,7 @@ Sign-in and access (`supabase/auth.sql`, then `supabase/auth-close.sql`):
 - `push_config` holds the VAPID keys and the trigger/cron secret, readable only by the service role. Changing the VAPID keys breaks every registered device.
 - The "due today" rules in `logic.ts` mirror `calcRecurrencesPending` and `Invoice`: change them together.
 - iPhone: only works in the installed app (Add to Home Screen).
+- Reinstalling the app wipes `finance_push`, while the server keeps sending to the old install. `Push.findPrevious()` detects it (the user has a `push_devices` row, this install is off) and the Dashboard shows a "Turn on" banner that restores the choices and deletes the old rows. Dismissing it or turning off in Settings sets `finance_push_dismissed`.
 
 ## Icons
 

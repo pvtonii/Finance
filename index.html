@@ -2914,6 +2914,20 @@ button.more-row:active { background: var(--bg-hover); }
 .inbox-banner-text { flex: 1; min-width: 0; }
 .inbox-banner-title { font-size: 0.9375rem; font-weight: 600; color: var(--warning); }
 .inbox-banner-sub { font-size: 0.75rem; color: var(--text-tertiary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Notifications were on before, but not in this install (Push.renderBanner) */
+.push-banner { padding-right: var(--space-1); }
+.push-banner .inbox-banner-sub { white-space: normal; }
+.push-banner-on {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border-radius: 999px;
+  background: var(--warning);
+  color: var(--bg-primary);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.push-banner-close { flex-shrink: 0; width: 40px; height: 44px; margin-left: calc(-1 * var(--space-2)); display: grid; place-items: center; color: var(--text-tertiary); }
 #nav-more-btn { position: relative; }
 .nav-badge {
   position: absolute;
@@ -3896,7 +3910,7 @@ html { scroll-behavior: smooth; }
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span class="header-version" style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v200.01</span>
+      <span class="header-version" style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v201.00</span>
       <button class="theme-toggle" id="privacy-btn" aria-label="Hide amounts" title="Hide amounts">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <g class="eye-open"><path d="M2.06 12.35a1 1 0 010-.7 10.75 10.75 0 0119.88 0 1 1 0 010 .7 10.75 10.75 0 01-19.88 0"/><circle cx="12" cy="12" r="3"/></g>
@@ -3919,6 +3933,8 @@ html { scroll-behavior: smooth; }
     <section class="page active" id="page-dashboard">
       <!-- Pending alerts captured by Muse — only shown when there is something to review -->
       <div id="dash-inbox-banner"></div>
+      <!-- Notifications were on, but this install lost them (Push.renderBanner) -->
+      <div id="dash-push-banner"></div>
       <!-- Hero card: Today's balance OR Today's spending (largura completa) -->
       <div class="dash-hero fade-in" id="dash-today">
         <div class="dash-hero-top">
@@ -4160,7 +4176,7 @@ html { scroll-behavior: smooth; }
           <p class="conn-footer-text">
             Only PV and Gigi can open this data. You stay signed in on this device until you sign out.
           </p>
-          <div class="app-version">Version 200.01 · Dec 27, 2026</div>
+          <div class="app-version">Version 201.00 · Dec 27, 2026</div>
         </div>
       </div>
     </section>
@@ -14100,7 +14116,9 @@ document.getElementById('sign-out-btn').addEventListener('click', () => {
 const Push = {
   KEY: 'finance_push',
   DEFAULTS: { scope: 'all', inbox_mode: 'now', inbox_time: '20:00', bills_on: true, bills_time: '09:00' },
+  DISMISSED: 'finance_push_dismissed',   // "off" is a choice on this device: don't offer again
   busy: false,
+  previous: [],   // this user's registrations from other installs, when this one has none
 
   prefs() {
     try { return { ...this.DEFAULTS, ...JSON.parse(localStorage.getItem(this.KEY) || '{}') }; }
@@ -14168,8 +14186,45 @@ const Push = {
 
   /** On every app start: keeps the address, the user and the time zone current. */
   async sync() {
-    if (!this.isOn() || !db) return;
-    try { await this.save(); } catch (e) { console.warn('Push sync:', e.message); }
+    if (!db) return;
+    try { await (this.isOn() ? this.save() : this.findPrevious()); }
+    catch (e) { console.warn('Push sync:', e.message); }
+  },
+
+  /** Removing and adding the app again wipes its choices, and alerts keep going to the old install.
+      If this user has a registration but this install doesn't, the Dashboard offers to turn it back on. */
+  async findPrevious() {
+    const installed = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+    if (!installed || !this.supported() || localStorage.getItem(this.DISMISSED)) return;
+    const { data, error } = await db.from('push_devices').select('*')
+      .eq('user_id', Auth.getSession()?.userId).order('created_at', { ascending: false });
+    if (error) throw error;
+    this.previous = data || [];
+    this.renderBanner();
+  },
+
+  renderBanner() {
+    const el = document.getElementById('dash-push-banner');
+    if (!el) return;
+    if (!this.previous.length || this.isOn() || Notification.permission === 'denied') { el.innerHTML = ''; return; }
+    el.innerHTML = `
+      <div class="inbox-banner push-banner fade-in">
+        <span class="inbox-banner-icon">🔕</span>
+        <span class="inbox-banner-text">
+          <div class="inbox-banner-title">Notifications are off</div>
+          <div class="inbox-banner-sub">They were on before the app was reinstalled.</div>
+        </span>
+        <button class="push-banner-on">Turn on</button>
+        <button class="push-banner-close" aria-label="Dismiss">
+          <svg viewBox="0 0 24 24" fill="none" width="16" height="16"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>`;
+    el.querySelector('.push-banner-on').addEventListener('click', () => this.run(() => this.turnOn()));
+    el.querySelector('.push-banner-close').addEventListener('click', () => {
+      localStorage.setItem(this.DISMISSED, '1');
+      this.previous = [];
+      this.renderBanner();
+    });
   },
 
   async turnOn() {
@@ -14179,9 +14234,23 @@ const Push = {
       this.render();
       return toast('Notifications are blocked for this app', 'error');
     }
-    const prefs = this.prefs();
-    await this.save();
+    // Reinstalled app: bring back the choices of the old install, then drop its registration.
+    // (Another device that is still in use registers itself again the next time it opens.)
+    const prefs = this.prefs(), old = this.previous[0], marks = {};
+    if (old) {
+      for (const k in this.DEFAULTS) prefs[k] = k.endsWith('_time') ? old[k].slice(0, 5) : old[k];
+      marks.bills_last = old.bills_last;
+      marks.inbox_last = old.inbox_last;
+    }
+    await this.save({ ...prefs, ...marks });
     localStorage.setItem(this.KEY, JSON.stringify(prefs));
+    localStorage.removeItem(this.DISMISSED);
+    const stale = this.previous.map(d => d.endpoint).filter(e => e !== localStorage.getItem('finance_push_endpoint'));
+    this.previous = [];
+    if (stale.length) {
+      const { error } = await db.from('push_devices').delete().in('endpoint', stale);
+      if (error) console.warn('Push cleanup:', error.message);
+    }
     toast('Notifications on');
   },
 
@@ -14196,6 +14265,7 @@ const Push = {
     await sub?.unsubscribe();
     localStorage.removeItem(this.KEY);
     localStorage.removeItem('finance_push_endpoint');
+    localStorage.setItem(this.DISMISSED, '1');
     toast('Notifications off');
   },
 
@@ -14220,6 +14290,7 @@ const Push = {
   },
 
   render() {
+    this.renderBanner();
     const el = document.getElementById('tab-notifications');
     if (!el) return;
     if (!this.supported()) {
