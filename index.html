@@ -515,6 +515,7 @@ h1, h2, h3 {
   color: var(--text-primary);
 } }
 .section-add svg { width: 14px; height: 14px; stroke-width: 2; }
+.section-add[aria-expanded="true"] svg { transform: rotate(180deg); }
 
 .item-list {
   display: flex;
@@ -3910,7 +3911,7 @@ html { scroll-behavior: smooth; }
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span class="header-version" style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v202.00</span>
+      <span class="header-version" style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v202.01</span>
       <button class="theme-toggle" id="privacy-btn" aria-label="Hide amounts" title="Hide amounts">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <g class="eye-open"><path d="M2.06 12.35a1 1 0 010-.7 10.75 10.75 0 0119.88 0 1 1 0 010 .7 10.75 10.75 0 01-19.88 0"/><circle cx="12" cy="12" r="3"/></g>
@@ -4131,6 +4132,17 @@ html { scroll-behavior: smooth; }
         </div>
         <div class="section-hint">Once-a-year bills and income (insurance, property tax…)</div>
         <div class="item-list grouped" id="list-recurring-annual"></div>
+
+        <div class="hidden" id="recurring-inactive" style="margin-top:var(--space-5);">
+          <div class="section-header">
+            <span class="section-title" id="recurring-inactive-title"></span>
+            <button type="button" class="section-add" id="recurring-inactive-toggle" aria-controls="list-recurring-inactive">
+              <span></span>
+              <svg viewBox="0 0 24 24" fill="none"><path d="m6 9 6 6 6-6" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+          <div class="item-list grouped" id="list-recurring-inactive"></div>
+        </div>
       </div>
 
       <div class="tab-content hidden" id="tab-notifications"></div>
@@ -4176,7 +4188,7 @@ html { scroll-behavior: smooth; }
           <p class="conn-footer-text">
             Only PV and Gigi can open this data. You stay signed in on this device until you sign out.
           </p>
-          <div class="app-version">Version 202.00 · Dec 28, 2026</div>
+          <div class="app-version">Version 202.01 · Dec 30, 2026</div>
         </div>
       </div>
     </section>
@@ -6432,25 +6444,37 @@ const Settings = {
   },
 
   renderRecurring() {
-    // 4 sections:
+    // 4 sections, active items only:
     // - Subscriptions: expense + has card_id (monthly/weekly/quinzenal only)
     // - Recurring expenses: expense + has account_id (no card, monthly/weekly/quinzenal only)
     // - Recurring income: income (monthly/weekly/quinzenal only)
     // - Annual: any of the above with billing_frequency 'yearly', grouped together
+    // Turned-off items and finished payment plans go to "Inactive" at the end, hidden until opened.
     const isYearlySub = s => s.billing_frequency === 'yearly';
-    const subscriptions = State.subscriptions.filter(s => s.type === 'expense' && !!s.card_id && !isYearlySub(s));
-    const recurringExpenses = State.subscriptions.filter(s => s.type === 'expense' && !s.card_id && !isYearlySub(s));
-    const incomes = State.subscriptions.filter(s => s.type === 'income' && !isYearlySub(s));
-    const annual = State.subscriptions.filter(isYearlySub);
+    const active = State.subscriptions.filter(s => !this.isInactiveSub(s));
+    const inactive = State.subscriptions.filter(s => this.isInactiveSub(s));
+    const fill = (id, list, empty) => {
+      document.getElementById(id).innerHTML = list.length ? list.map(s => this.subscriptionRow(s)).join('') : this.emptyMsg(empty);
+    };
+    fill('list-subscriptions', active.filter(s => s.type === 'expense' && !!s.card_id && !isYearlySub(s)), 'No active subscriptions');
+    fill('list-recurring-expenses', active.filter(s => s.type === 'expense' && !s.card_id && !isYearlySub(s)), 'No active recurring expenses');
+    fill('list-recurring-income', active.filter(s => s.type === 'income' && !isYearlySub(s)), 'No active recurring income');
+    fill('list-recurring-annual', active.filter(isYearlySub), 'No active annual recurrences');
 
-    document.getElementById('list-subscriptions').innerHTML =
-      subscriptions.length ? subscriptions.map(s => this.subscriptionRow(s)).join('') : this.emptyMsg('No subscriptions yet');
-    document.getElementById('list-recurring-expenses').innerHTML =
-      recurringExpenses.length ? recurringExpenses.map(s => this.subscriptionRow(s)).join('') : this.emptyMsg('No recurring expenses yet');
-    document.getElementById('list-recurring-income').innerHTML =
-      incomes.length ? incomes.map(s => this.subscriptionRow(s)).join('') : this.emptyMsg('No recurring income yet');
-    document.getElementById('list-recurring-annual').innerHTML =
-      annual.length ? annual.map(s => this.subscriptionRow(s)).join('') : this.emptyMsg('No annual recurrences yet');
+    const open = this.showInactiveSubs;
+    const toggle = document.getElementById('recurring-inactive-toggle');
+    document.getElementById('recurring-inactive').classList.toggle('hidden', !inactive.length);
+    document.getElementById('recurring-inactive-title').textContent = `Inactive (${inactive.length})`;
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.querySelector('span').textContent = open ? 'Hide' : 'Show';
+    document.getElementById('list-recurring-inactive').classList.toggle('hidden', !open);
+    fill('list-recurring-inactive', inactive, '');
+  },
+
+  showInactiveSubs: false,
+
+  isInactiveSub(s) {
+    return !s.is_active || (hasPaymentCount(s) && paymentsDone(s) >= s.payments_total);
   },
 
   subscriptionRow(s) {
@@ -6465,7 +6489,7 @@ const Settings = {
     const catColor = catParent?.color || null;
     const iconStyle = catColor && !s.card_id ? `background:${catColor}22;color:${catColor};` : '';
     const done = hasPaymentCount(s) ? paymentsDone(s) : null;
-    const inactive = !s.is_active || (done !== null && done >= s.payments_total) ? ' style="opacity:0.5;"' : '';
+    const inactive = this.isInactiveSub(s) ? ' style="opacity:0.5;"' : '';
 
     return `
       <div class="item-row" data-edit-subscription="${s.id}"${inactive}>
@@ -13893,6 +13917,12 @@ document.addEventListener('click', (e) => {
     const id = editCard.dataset.editCard;
     const c = State.cards.find(x => x.id === id);
     if (c) openCardForm(c);
+    return;
+  }
+
+  if (e.target.closest('#recurring-inactive-toggle')) {
+    Settings.showInactiveSubs = !Settings.showInactiveSubs;
+    Settings.renderRecurring();
     return;
   }
 
