@@ -53,7 +53,7 @@ Sign-in and access (`supabase/auth.sql`, then `supabase/auth-close.sql`):
 
 ## Recurring (`subscriptions`)
 
-- `amount_varies`: Confirm asks for the real amount (`askAmountDialog`), which goes in the transaction and becomes the next estimate.
+- `amount_varies`: Confirm asks for the real amount (`askAmountDialog`), which goes in the transaction only; the item keeps its own amount as the estimate.
 - `payments_total` + `first_payment_on` (monthly only, `supabase/recurring.sql`): a fixed number of payments. `billingMonthMatches(s, month1, year)` stops it after the last one, so always pass the year.
 - Long payment plans (over 24, or that may change midway) go here, not in installments: editing an installment group deletes and recreates every row.
 
