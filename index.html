@@ -3911,7 +3911,7 @@ html { scroll-behavior: smooth; }
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span class="header-version" style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v202.01</span>
+      <span class="header-version" style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v202.02</span>
       <button class="theme-toggle" id="privacy-btn" aria-label="Hide amounts" title="Hide amounts">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <g class="eye-open"><path d="M2.06 12.35a1 1 0 010-.7 10.75 10.75 0 0119.88 0 1 1 0 010 .7 10.75 10.75 0 01-19.88 0"/><circle cx="12" cy="12" r="3"/></g>
@@ -4188,7 +4188,7 @@ html { scroll-behavior: smooth; }
           <p class="conn-footer-text">
             Only PV and Gigi can open this data. You stay signed in on this device until you sign out.
           </p>
-          <div class="app-version">Version 202.01 · Dec 30, 2026</div>
+          <div class="app-version">Version 202.02 · Dec 30, 2026</div>
         </div>
       </div>
     </section>
@@ -4455,7 +4455,7 @@ function localToday() {
 function getIntervalOccurrences(startDateStr, year, month, intervalDays) {
   const start = new Date(startDateStr + 'T12:00:00');
   const monthStart = new Date(year, month, 1);
-  const monthEnd = new Date(year, month + 1, 0);
+  const monthEnd = new Date(year, month + 1, 0, 23, 59); // the last day counts too
   const ms = intervalDays * 86400000;
   const dates = [];
   let cur = new Date(start);
@@ -4500,6 +4500,21 @@ function paymentsDone(s) {
   const now = new Date();
   const [y, m] = s.last_confirmed_month ? s.last_confirmed_month.split('-').map(Number) : [now.getFullYear(), now.getMonth()];
   return Math.max(0, Math.min(s.payments_total, paymentNumber(s, y, m)));
+}
+/** Turning a recurring back on: nothing from before today is owed. Returns the fields to save with it. */
+function reactivationFields(s) {
+  const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+  if (isIntervalBased(s)) {
+    const today = localToday();
+    const prev = new Date(y, m - 1, 1);
+    const past = !s.billing_start_date ? [] : [...getOccurrences(s, prev.getFullYear(), prev.getMonth()), ...getOccurrences(s, y, m)].filter(d => d < today);
+    return { confirmed_dates: JSON.stringify([...new Set([...JSON.parse(s.confirmed_dates || '[]'), ...past])]) };
+  }
+  // This month still counts if its day hasn't passed yet
+  const day = Math.min(Number(s.billing_day) || 1, new Date(y, m + 1, 0).getDate());
+  const ref = new Date(y, day < now.getDate() ? m : m - 1, 1);
+  const through = `${ref.getFullYear()}-${String(ref.getMonth() + 1).padStart(2, '0')}-01`;
+  return { last_confirmed_month: s.last_confirmed_month > through ? s.last_confirmed_month : through };
 }
 function lastPaymentLabel(firstDate, total) {
   const [y, m] = firstDate.split('-').map(Number);
@@ -7344,6 +7359,7 @@ function openSubscriptionForm(subscription = null, defaultKind = 'subscription',
       };
       if (jar_id || s.jar_id) data.jar_id = jar_id;
       if (isEdit) {
+        if (is_active && !subscription.is_active) Object.assign(data, reactivationFields({ ...subscription, ...data }));
         await Data.updateSubscription(subscription.id, data);
         toast('Updated');
       } else {
@@ -13186,6 +13202,7 @@ const Dashboard = {
         startMonth0 = lm; // lm (1-indexed "confirmed through" month) == 0-indexed next pending month
       }
       let y = startYear, m0 = startMonth0;
+      if (m0 > 11) { m0 = 0; y++; } // confirmed through December: next is January
       while (y < today.getFullYear() || (y === today.getFullYear() && m0 <= today.getMonth())) {
         if (billingMonthMatches(s, m0 + 1, y)) {
           const lastDay = new Date(y, m0 + 1, 0).getDate();
