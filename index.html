@@ -2896,6 +2896,45 @@ button.more-row:active { background: var(--bg-hover); }
   gap: var(--space-2);
 }
 
+/* ===== Until next income (NextIncome) ===== */
+.ni-card {
+  display: block;
+  width: 100%;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  margin-bottom: var(--space-2);
+  text-align: left;
+  color: var(--text-primary);
+}
+[data-theme="light"] .ni-card { box-shadow: var(--card-shadow); }
+.ni-card.short { border-color: var(--danger); }
+.ni-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.ni-top .dash-card-label { margin-bottom: 0; }
+.ni-days { flex-shrink: 0; font-size: 0.75rem; color: var(--text-tertiary); }
+.ni-main { display: flex; align-items: baseline; gap: 6px; margin-top: var(--space-2); font-size: 0.8125rem; color: var(--text-secondary); }
+.ni-value { font-family: var(--font-display); font-size: 1.75rem; font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--success); }
+.ni-card.short .ni-main, .ni-card.short .ni-value { color: var(--danger); }
+.ni-bar { display: flex; gap: 2px; height: 8px; border-radius: var(--radius-full); overflow: hidden; margin-top: var(--space-3); }
+.ni-bar span { background: var(--text-secondary); }
+.ni-bar span:last-child { flex: 1; background: var(--success); }
+.ni-card.short .ni-bar span:last-child { background: var(--danger); }
+.ni-sums { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px var(--space-3); margin-top: var(--space-2); font-size: 0.8125rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.ni-sums strong { font-weight: 600; color: var(--text-primary); }
+.ni-notes { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-subtle); font-size: 0.75rem; line-height: 1.5; color: var(--text-secondary); }
+.ni-warn { display: flex; align-items: center; gap: 6px; color: var(--danger); font-weight: 500; }
+.ni-warn svg { flex-shrink: 0; }
+.ni-people { display: grid; grid-template-columns: 1.1fr 1fr 1fr 1fr; gap: 10px 6px; align-items: center; font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.ni-people > :not(.ni-who) { text-align: right; }
+.ni-people .ni-head { font-size: 0.6875rem; color: var(--text-tertiary); }
+.ni-who { display: flex; align-items: center; gap: 6px; font-weight: 500; }
+.ni-total { display: flex; align-items: baseline; justify-content: space-between; margin-top: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--border-subtle); font-size: 0.875rem; }
+.ni-total .ni-value { font-size: 1.25rem; }
+.ni-list-head { display: flex; align-items: baseline; justify-content: space-between; margin: var(--space-5) 0 var(--space-3); font-size: 0.8125rem; font-weight: 600; }
+.ni-list .inline-avatar { margin-left: 6px; flex-shrink: 0; }
+.ni-foot { margin-top: var(--space-3); font-size: 0.75rem; line-height: 1.45; color: var(--text-tertiary); }
+
 /* Hero card (Today's balance) — full width */
 /* ===== Inbox (alerts captured by Muse, waiting for review) ===== */
 .inbox-banner {
@@ -3911,7 +3950,7 @@ html { scroll-behavior: smooth; }
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span class="header-version" style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v202.03</span>
+      <span class="header-version" style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v203.00</span>
       <button class="theme-toggle" id="privacy-btn" aria-label="Hide amounts" title="Hide amounts">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <g class="eye-open"><path d="M2.06 12.35a1 1 0 010-.7 10.75 10.75 0 0119.88 0 1 1 0 010 .7 10.75 10.75 0 01-19.88 0"/><circle cx="12" cy="12" r="3"/></g>
@@ -3956,6 +3995,9 @@ html { scroll-behavior: smooth; }
           </div>
         </div>
       </div>
+
+      <!-- What has to be paid before the next income (NextIncome) -->
+      <div class="fade-in" id="dash-next-income"></div>
 
       <!-- End of month + End of next month (lado a lado) -->
       <div class="dashboard-cards-row">
@@ -4188,7 +4230,7 @@ html { scroll-behavior: smooth; }
           <p class="conn-footer-text">
             Only PV and Gigi can open this data. You stay signed in on this device until you sign out.
           </p>
-          <div class="app-version">Version 202.03 · Dec 30, 2026</div>
+          <div class="app-version">Version 203.00 · Jan 1, 2027</div>
         </div>
       </div>
     </section>
@@ -12555,6 +12597,224 @@ document.addEventListener('click', e => {
 });
 /* ============ end JARS ============ */
 
+/* ============================================
+   UNTIL NEXT INCOME (Dashboard card)
+   What has to be paid before the next recurring (or already entered) income lands,
+   against what is in checking/cash today.
+   - Counts: unpaid card statements, account bills not confirmed yet (overdue ones too)
+     and account expenses already entered with a later date.
+   - Card purchases count only through the statement, on its due date.
+   - Savings accounts stay out of both sides, like the checking balance.
+   ============================================ */
+const NextIncome = {
+  MONTHS_AHEAD: 3, // how far to look for the next income
+
+  isoDate(y, m0, day) {
+    return `${y}-${String(m0 + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+  },
+  fromDate(d) { return this.isoDate(d.getFullYear(), d.getMonth(), d.getDate()); },
+  label(date) {
+    return new Date(date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  },
+
+  /** Account-based recurring items not confirmed yet, one per date: overdue, this month and the next ones. */
+  recurring() {
+    const now = new Date(), y = now.getFullYear(), m = now.getMonth();
+    const dayIn = (s, yy, mm) => this.isoDate(yy, mm, Math.min(Number(s.billing_day) || 1, new Date(yy, mm + 1, 0).getDate()));
+    const list = Dashboard.calcRecurrencesPending().items
+      .filter(s => !s.card_id)
+      .map(s => ({ s, date: s._occurrence_date || dayIn(s, y, m) }));
+    for (let i = 1; i <= this.MONTHS_AHEAD; i++) {
+      const ref = new Date(y, m + i, 1), yy = ref.getFullYear(), mm = ref.getMonth();
+      const ym = this.isoDate(yy, mm, 1).slice(0, 7);
+      State.subscriptions.forEach(s => {
+        if (!s.is_active || s.card_id) return;
+        if (isIntervalBased(s)) {
+          if (!s.billing_start_date) return;
+          const confirmed = JSON.parse(s.confirmed_dates || '[]');
+          getOccurrences(s, yy, mm).forEach(date => { if (!confirmed.includes(date)) list.push({ s, date }); });
+          return;
+        }
+        if (!billingMonthMatches(s, mm + 1, yy)) return;
+        if (s.last_confirmed_month && s.last_confirmed_month.slice(0, 7) >= ym) return; // confirmed early
+        list.push({ s, date: dayIn(s, yy, mm) });
+      });
+    }
+    return list;
+  },
+
+  /** null when there is nothing to show; { noIncome: true } when no income is scheduled. */
+  calc() {
+    if (!State.accounts.length) return null;
+    const today = localToday();
+    const accounts = new Map(State.accounts.map(a => [a.id, a]));
+    const isSavings = id => accounts.get(id)?.type === 'savings';
+    const num = v => Number(v) || 0;
+
+    const rec = this.recurring().filter(x => !isSavings(x.s.account_id)).map(({ s, date }) => ({
+      name: s.name, amount: num(s.amount), date, income: s.type === 'income', approx: !!s.amount_varies,
+      owner: accounts.get(s.account_id)?.owner || s.owner, categoryId: s.category_id, icon: s.jar_id ? 'jar' : 'repeat',
+    }));
+
+    // Already entered with a later date. A transfer between two checking accounts changes nothing.
+    const future = State.transactions.filter(t => t.account_id && !t.card_id && !isSavings(t.account_id) && (t.date || '') > today);
+    const arrives = new Set(future.filter(t => t.is_transfer && t.type === 'income' && t.transfer_group_id).map(t => t.transfer_group_id));
+    const entered = future
+      .filter(t => t.is_transfer ? t.type !== 'income' && !arrives.has(t.transfer_group_id) : true)
+      .map(t => ({
+        name: t.description || 'No description', amount: num(t.amount), date: t.date, income: t.type === 'income', approx: false,
+        owner: accounts.get(t.account_id)?.owner || t.owner, categoryId: t.category_id, icon: t.is_payment ? 'credit-card' : 'repeat',
+      }));
+
+    const all = [...rec, ...entered];
+    const byDate = (a, b) => a.date.localeCompare(b.date);
+    const incomes = all.filter(x => x.income).sort(byDate);
+    const next = incomes.find(x => x.date >= today);
+    if (!next) return { noIncome: true };
+
+    // Every unpaid statement, not only the oldest one of each card
+    const statements = State.cards.flatMap(card => Invoice.getCardInvoiceMonths(card.id).map(m => {
+      const [y, mo] = m.split('-').map(Number);
+      return {
+        name: card.name, amount: Invoice.getInvoiceTotal(card.id, m) - Invoice.getInvoicePaid(card.id, m),
+        date: this.fromDate(Invoice._dateClamped(y, mo - 1, Number(card.due_day))),
+        owner: card.owner, statement: true, approx: false,
+      };
+    }));
+
+    const expenses = [...all.filter(x => !x.income), ...statements].filter(x => x.amount > 0.005).sort(byDate);
+    const bills = expenses.filter(x => x.date < next.date);
+    const sameDay = expenses.filter(x => x.date === next.date);
+
+    const has = Dashboard.calcByOwner('non-savings');
+    const toPay = { pv: 0, gigi: 0 };
+    bills.forEach(b => {
+      if (b.owner === 'pv' || b.owner === 'gigi') toPay[b.owner] += b.amount;
+      else { toPay.pv += b.amount / 2; toPay.gigi += b.amount / 2; } // shared: half each, as in calcByOwner
+    });
+    const cents = v => Math.round(v * 100) / 100;
+    const people = ['pv', 'gigi'].map(id => ({
+      id, name: id === 'pv' ? 'PV' : 'Gigi', has: cents(has[id]), toPay: cents(toPay[id]), left: cents(has[id] - toPay[id]),
+    }));
+    const balance = cents(has.pv + has.gigi), total = cents(toPay.pv + toPay.gigi), left = cents(balance - total);
+
+    // The day the money runs out (overdue bills count as today)
+    let runsOut = null, running = balance;
+    if (running < 0) runsOut = today;
+    bills.forEach(b => {
+      running = cents(running - b.amount);
+      if (running < 0 && !runsOut) runsOut = b.date < today ? today : b.date;
+    });
+
+    const days = Math.round((new Date(next.date + 'T12:00:00') - new Date(today + 'T12:00:00')) / 86400000);
+    return {
+      today, next, days, bills, sameDay, people, balance, total, left, runsOut,
+      short: left < 0,
+      peopleShort: people.filter(p => p.left < 0),
+      nextIncomes: incomes.filter(x => x.date === next.date),
+      lateIncomes: incomes.filter(x => x.date < today),
+    };
+  },
+
+  warnRow(text) {
+    return `<div class="ni-warn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg><span>${text}</span></div>`;
+  },
+  lateText(d) {
+    return d.lateIncomes.map(x => `<div>${escapeHtml(x.name)} (${this.label(x.date)}) isn't confirmed, so it's not counted</div>`).join('');
+  },
+
+  render() {
+    const box = document.getElementById('dash-next-income');
+    const d = this.calc();
+    if (!d) { box.innerHTML = ''; return; }
+    if (d.noIncome) {
+      box.innerHTML = `
+        <button class="ni-card">
+          <div class="dash-card-label">Until next income</div>
+          <div class="ni-sums">Add your paycheck in Recurring to see what you need until it lands.</div>
+        </button>`;
+      box.firstElementChild.addEventListener('click', () => { showPage('settings'); Settings.open('recurring'); });
+      return;
+    }
+
+    const money = v => App.formatCurrency(Math.abs(v));
+    const notes = [];
+    if (d.short) notes.push(this.warnRow(d.runsOut === d.today ? 'Not enough for what is due today' : `Runs out on ${this.label(d.runsOut)}`));
+    d.peopleShort.forEach(p => notes.push(this.warnRow(`${p.name} short ${money(p.left)}`)));
+    if (d.left > 0 && d.days > 1) notes.push(`<div>About ${money(Math.floor(d.left / d.days * 100) / 100)} a day until then</div>`);
+    notes.push(this.lateText(d));
+    const notesHtml = notes.join('');
+
+    // The bar would give the proportion away while amounts are hidden
+    const most = Math.max(d.balance, d.total);
+    const fill = most > 0 ? Math.max(0, Math.min(d.balance, d.total)) / most * 100 : 0;
+    const bar = Privacy.on || most <= 0 ? '' : `<div class="ni-bar" aria-hidden="true"><span style="width:${fill}%"></span><span></span></div>`;
+
+    box.innerHTML = `
+      <button class="ni-card ${d.short ? 'short' : ''}">
+        <div class="ni-top">
+          <div class="dash-card-label">Until next income · <span class="dash-month-word">${this.label(d.next.date)}</span></div>
+          <div class="ni-days">${d.days === 0 ? 'today' : d.days === 1 ? '1 day' : `${d.days} days`} ›</div>
+        </div>
+        <div class="ni-main"><span class="ni-value">${money(d.left)}</span>${d.short ? 'short' : 'left over'}</div>
+        ${bar}
+        <div class="ni-sums"><span>To pay <strong>${money(d.total)}</strong></span><span>You have <strong>${App.formatCurrency(d.balance)}</strong></span></div>
+        ${notesHtml ? `<div class="ni-notes">${notesHtml}</div>` : ''}
+      </button>`;
+    box.firstElementChild.addEventListener('click', () => this.showDetails());
+  },
+
+  row(x, today) {
+    const { parent, child } = categoryPath(x.categoryId);
+    const cat = child || parent;
+    const tile = x.statement ? iconTile('credit-card', OWNER_COLOR[x.owner], { cls: 'upcoming-icon', size: 17 })
+      : cat ? catTile(cat, { cls: 'upcoming-icon', size: 17 })
+      : iconTile(x.income ? 'banknote' : x.icon, x.income ? 'var(--success)' : 'var(--violet-text)', { cls: 'upcoming-icon', size: 17 });
+    const late = x.date < today;
+    const avatar = x.owner === 'pv' || x.owner === 'gigi'
+      ? `<span class="inline-avatar ${x.owner}" style="width:15px;height:15px;font-size:0.5rem;">${x.owner === 'pv' ? 'P' : 'G'}</span>` : '';
+    const extra = x.income ? ' · next income' : x.statement ? ' · statement' : x.approx ? ' · estimate' : '';
+    return `
+      <div class="upcoming-row">
+        ${tile}
+        <div class="upcoming-info">
+          <div class="upcoming-name"><span class="upcoming-name-text">${escapeHtml(x.name)}</span>${avatar}</div>
+          <div class="upcoming-meta"${late ? ' style="color:var(--danger);"' : ''}>${late ? 'Overdue · ' : ''}${this.label(x.date)}${extra}</div>
+        </div>
+        <div class="upcoming-amount ${x.income ? 'text-success' : ''}">${x.approx ? '~' : x.income ? '+' : ''}${App.formatCurrency(x.amount)}</div>
+      </div>`;
+  },
+
+  showDetails() {
+    const d = this.calc();
+    if (!d || d.noIncome) return;
+    const cls = v => v < 0 ? 'text-danger' : 'text-success';
+    const people = d.people.map(p => `
+      <div class="ni-who"><span class="inline-avatar ${p.id}" style="width:18px;height:18px;font-size:0.5625rem;">${p.id === 'pv' ? 'P' : 'G'}</span>${p.name}</div>
+      <div>${App.formatCurrency(p.has)}</div><div>${App.formatCurrency(p.toPay)}</div>
+      <div class="${cls(p.left)}" style="font-weight:600;">${App.formatCurrency(p.left)}</div>`).join('');
+    const sameDay = d.sameDay.length
+      ? `<div>Due on ${this.label(d.next.date)} itself, not counted: ${d.sameDay.map(x => `${escapeHtml(x.name)} ${App.formatCurrency(x.amount)}`).join(', ')}.</div>` : '';
+    Modal.open(`Until ${this.label(d.next.date)}`, `
+      <div class="ni-people">
+        <div class="ni-head"></div><div class="ni-head">Has</div><div class="ni-head">To pay</div><div class="ni-head">Left</div>
+        ${people}
+      </div>
+      <div class="ni-total"><span>Together, ${d.short ? 'short' : 'left over'}</span><span class="ni-value ${cls(d.left)}">${App.formatCurrency(Math.abs(d.left))}</span></div>
+      <div class="ni-list-head"><span>To pay before</span><span class="text-mono">${App.formatCurrency(d.total)}</span></div>
+      <div class="ni-list">
+        ${d.bills.length ? '' : '<div class="ni-foot" style="margin:0 0 var(--space-3);">Nothing to pay before then.</div>'}
+        ${d.bills.map(x => this.row(x, d.today)).join('')}
+        ${d.nextIncomes.map(x => this.row(x, d.today)).join('')}
+      </div>
+      <div class="ni-foot">
+        ${sameDay}
+        ${this.lateText(d)}
+        <div>Card purchases count only through the statement, on its due date. Savings are not included.</div>
+      </div>`);
+  },
+};
+
 const Dashboard = {
   /** Returns a CSS class for an upcoming-row's outline based on its date vs today */
   dateOutlineClass(dateStr) {
@@ -12640,6 +12900,8 @@ const Dashboard = {
       document.getElementById('dash-pv-balance').textContent = App.formatCurrency(byOwner.pv);
       document.getElementById('dash-gigi-balance').textContent = App.formatCurrency(byOwner.gigi);
     }
+
+    NextIncome.render();
 
     // End of next month = this month's projection carried into next month
     const nextProj = this.calcNextMonthProjection(projected);

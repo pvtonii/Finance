@@ -57,6 +57,12 @@ Sign-in and access (`supabase/auth.sql`, then `supabase/auth-close.sql`):
 - `payments_total` + `first_payment_on` (monthly only, `supabase/recurring.sql`): a fixed number of payments. `billingMonthMatches(s, month1, year)` stops it after the last one, so always pass the year.
 - Long payment plans (over 24, or that may change midway) go here, not in installments: editing an installment group deletes and recreates every row.
 
+## Until next income (Dashboard card)
+
+- `NextIncome` object: what has to be paid before the next income (`date` strictly before it) against checking/cash today, for PV and Gigi together; tap shows the split per person. It warns when one of them is short even if the total is fine.
+- The next income is the earliest unconfirmed recurring income, or an income already entered with a later date. An income from a past day that isn't confirmed is not counted, and the card says so.
+- It reads pending items from `calcRecurrencesPending()` and adds the next months itself; savings accounts stay out. Shared items are split in half, as in `calcByOwner`.
+
 ## Supabase tables
 
 `users`, `members`, `categories`, `accounts`, `cards`, `transactions`, `subscriptions`, `activity_log`, `budgets`, `inbox`, `jars`, `push_devices`, `push_config`
