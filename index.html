@@ -3950,7 +3950,7 @@ html { scroll-behavior: smooth; }
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span class="header-version" style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v203.00</span>
+      <span class="header-version" style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v203.01</span>
       <button class="theme-toggle" id="privacy-btn" aria-label="Hide amounts" title="Hide amounts">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <g class="eye-open"><path d="M2.06 12.35a1 1 0 010-.7 10.75 10.75 0 0119.88 0 1 1 0 010 .7 10.75 10.75 0 01-19.88 0"/><circle cx="12" cy="12" r="3"/></g>
@@ -4011,21 +4011,6 @@ html { scroll-behavior: smooth; }
           <div class="dash-card-label">End of <span class="dash-month-word" id="dash-next-month">next month</span></div>
           <div class="dash-card-value text-mono" id="dash-next-value">$0.00</div>
           <div class="dash-card-sub" id="dash-next-sub">projected · tap for details</div>
-        </div>
-      </div>
-
-      <!-- Resumo do mês: entradas e saídas -->
-      <div class="card mb-4 fade-in" style="margin-top: var(--space-4);">
-        <div class="card-title">This month · activity</div>
-        <div class="flex gap-4" style="margin-top: var(--space-3);">
-          <div style="flex:1;">
-            <div class="card-title" style="margin-bottom:4px;">Income</div>
-            <div class="text-mono text-success" id="dash-income" style="font-size:1.125rem;font-weight:500;">+$0.00</div>
-          </div>
-          <div style="flex:1;">
-            <div class="card-title" style="margin-bottom:4px;">Expenses</div>
-            <div class="text-mono text-danger" id="dash-expense" style="font-size:1.125rem;font-weight:500;">-$0.00</div>
-          </div>
         </div>
       </div>
 
@@ -4230,7 +4215,7 @@ html { scroll-behavior: smooth; }
           <p class="conn-footer-text">
             Only PV and Gigi can open this data. You stay signed in on this device until you sign out.
           </p>
-          <div class="app-version">Version 203.00 · Jan 1, 2027</div>
+          <div class="app-version">Version 203.01 · Jan 1, 2027</div>
         </div>
       </div>
     </section>
@@ -7604,7 +7589,7 @@ const Transactions = {
     const relevantTxs = txs.filter(t => !this.isTransferTx(t) && !t.is_payment);
     // "Left account" view: only account_id-based movement (real debit spending +
     // card statement payments), NOT card purchases — same definition used in
-    // Insights.renderIncomeComparison() and Dashboard.calcMonthStats().
+    // Insights.renderIncomeComparison().
     const accountTxs = txs.filter(t => t.account_id && !t.card_id && !this.isTransferTx(t));
 
     // Period suffix — omitted for a specific month so the card's width stays
@@ -12852,8 +12837,6 @@ const Dashboard = {
     const liquidBalance = this.calcLiquidBalance();
     const projected = liquidBalance - cardsDue - pendingRec.accountExpense + pendingRec.income;
 
-    const monthStats = this.calcMonthStats();
-
     // Hero card cycles: checking → savings → total → spending
     const viewMode = localStorage.getItem('dashHeroMode') || 'checking';
 
@@ -12932,10 +12915,6 @@ const Dashboard = {
         earlyEl.style.display = 'none';
       }
     }
-
-    // Movimentação do mês
-    animCounter(document.getElementById('dash-income'), monthStats.income, '+');
-    animCounter(document.getElementById('dash-expense'), -monthStats.expense);
 
     // Cards due this month OR in the first 7 days of next month
     const nextMonthRef = new Date(nowYear, nowMonth + 1, 1);
@@ -13889,26 +13868,6 @@ const Dashboard = {
     });
 
     return balances;
-  },
-
-  calcMonthStats() {
-    const today = new Date();
-    const ym = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0');
-    // Transfers and card payments are NOT real income/expense — exclude them
-    const monthTxs = State.transactions.filter(t =>
-      (t.date || '').startsWith(ym) && !t.is_transfer && !t.external_to && !t.is_payment
-    );
-
-    let income = 0, expense = 0;
-    monthTxs.forEach(t => {
-      const v = Number(t.amount) || 0;
-      // Refunds are money coming back from a purchase, not new income —
-      // net them against expense instead of counting as income.
-      if (t.is_refund) expense -= v;
-      else if (t.type === 'income') income += v;
-      else expense += v;
-    });
-    return { income, expense };
   },
 
 };
