@@ -423,7 +423,7 @@ h1, h2, h3 {
 .hide-amounts .eye-off { display: inline; }
 #privacy-btn { margin: 0 -8px 0 -4px; }
 .hide-amounts #privacy-btn { color: var(--text-primary); }
-.hide-amounts :where(.amount-input, #acc-balance, #card-limit, #tr-jar-target):not(.amount-open):not(:placeholder-shown) {
+.hide-amounts :where(.amount-input, #acc-balance, #card-limit, #tr-jar-target, #tax-doc-amount, #tax-doc-withheld):not(.amount-open):not(:placeholder-shown) {
   -webkit-text-fill-color: transparent;
   caret-color: transparent;
   /* "$••••", the same width whatever the amount */
@@ -433,7 +433,7 @@ h1, h2, h3 {
   background-position: 16px center;
 }
 .hide-amounts .amount-input:not(.amount-open):not(:placeholder-shown) { background-size: auto 28px; background-position: center; }
-.hide-amounts :where(.amount-input, #acc-balance, #card-limit, #tr-jar-target):not(.amount-open)::selection { background: transparent; }
+.hide-amounts :where(.amount-input, #acc-balance, #card-limit, #tr-jar-target, #tax-doc-amount, #tax-doc-withheld):not(.amount-open)::selection { background: transparent; }
 
 .app-content {
   max-width: 480px;
@@ -3862,6 +3862,31 @@ html { scroll-behavior: smooth; }
   .jar-liquid { transition: none; }
 }
 /* ============ end JARS ============ */
+
+/* ============ TAXES — remove with the Taxes JS block ============ */
+.tax-text { flex: 1; min-width: 0; font-size: 0.9375rem; color: var(--text-primary); }
+.tax-text b { display: block; font-weight: 500; overflow-wrap: anywhere; }
+.tax-text small { display: block; margin-top: 1px; font-size: 0.75rem; line-height: 1.35; color: var(--text-tertiary); overflow-wrap: anywhere; }
+.tax-text small.warn, .tax-note.warn { color: var(--amber); }
+.tax-val { flex-shrink: 0; font-size: 0.875rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tax-hero { padding: var(--space-4); }
+.tax-hero .card-value { font-size: 2rem; line-height: 1.15; }
+.tax-line { display: flex; justify-content: space-between; gap: var(--space-3); margin-top: 6px; font-size: 0.8125rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.tax-line.total { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-default); font-weight: 600; color: var(--text-primary); }
+.tax-btns { display: flex; gap: var(--space-2); margin-top: var(--space-3); }
+.tax-btns .btn { flex: 1; min-height: 44px; padding: 8px 10px; font-size: 0.875rem; }
+.tax-note { margin: var(--space-3) 4px 0; font-size: 0.75rem; line-height: 1.5; color: var(--text-tertiary); }
+.tax-check { width: 22px; height: 22px; flex-shrink: 0; border-radius: 50%; border: 2px solid var(--border-strong); color: transparent; display: flex; align-items: center; justify-content: center; }
+.tax-check svg { width: 13px; height: 13px; }
+.more-row[aria-pressed="true"] .tax-check { background: var(--success); border-color: var(--success); color: #fff; }
+.tax-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-3); }
+.tax-bar { position: sticky; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 5; margin-top: var(--space-3); }
+.tax-bar .btn { box-shadow: var(--shadow-lg); }
+/* This page has its own add buttons; the floating "+" adds to Finance */
+body:has(#screen-app[data-page="taxes"]) .fab { display: none; }
+#screen-app[data-page="taxes"] .header-title-wrap { flex: 1; min-width: 0; }
+#screen-app[data-page="taxes"] #header-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ============ end TAXES ============ */
 </style>
 </head>
 <body>
@@ -3950,7 +3975,7 @@ html { scroll-behavior: smooth; }
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span class="header-version" style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v203.01</span>
+      <span class="header-version" style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v204.00</span>
       <button class="theme-toggle" id="privacy-btn" aria-label="Hide amounts" title="Hide amounts">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <g class="eye-open"><path d="M2.06 12.35a1 1 0 010-.7 10.75 10.75 0 0119.88 0 1 1 0 010 .7 10.75 10.75 0 01-19.88 0"/><circle cx="12" cy="12" r="3"/></g>
@@ -4215,7 +4240,7 @@ html { scroll-behavior: smooth; }
           <p class="conn-footer-text">
             Only PV and Gigi can open this data. You stay signed in on this device until you sign out.
           </p>
-          <div class="app-version">Version 203.01 · Jan 1, 2027</div>
+          <div class="app-version">Version 204.00 · Jan 2, 2027</div>
         </div>
       </div>
     </section>
@@ -4258,6 +4283,9 @@ html { scroll-behavior: smooth; }
     </section>
     <section class="page" id="page-jars">
       <div id="jars-page-content"></div>
+    </section>
+    <section class="page" id="page-taxes">
+      <div id="taxes-page-content"></div>
     </section>
   </main>
 </div>
@@ -4344,6 +4372,11 @@ html { scroll-behavior: smooth; }
       <span class="more-tile" style="--c:#f59e0b"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2h8v3H8z"/><path d="M7 5h10a2 2 0 0 1 2 2v12a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V7a2 2 0 0 1 2-2z"/><path d="M5 12h14"/></svg></span>
       <span class="more-row-title">Jars</span>
       <span class="more-row-value" id="more-jars-sub"></span><svg class="more-chev" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button class="more-row" data-more-go="taxes">
+      <span class="more-tile" style="--c:#16a34a"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg></span>
+      <span class="more-row-title">Taxes</span>
+      <svg class="more-chev" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
   </div>
 
@@ -5047,6 +5080,7 @@ const Data = {
         budgets: State.budgets,
         inbox: State.inbox,
         jars: State.jars,
+        taxes: State.taxes, // Taxes hook
       }));
     } catch (e) { /* storage full — ignore */ }
   },
@@ -5064,6 +5098,7 @@ const Data = {
       State.budgets = c.budgets || [];
       State.inbox = c.inbox || [];
       State.jars = c.jars || [];
+      State.taxes = c.taxes || null; // Taxes hook
       return true;
     } catch (e) { return false; }
   },
@@ -5108,6 +5143,7 @@ const Data = {
       State.budgets = budgets.data || [];
       await Inbox.load();
       await Jars.load(); // Jars hook
+      await Taxes.load(); // Taxes hook
       this.saveCache();
       Status.set('connected', `${State.transactions.length} transactions · ${State.cards.length} cards`);
     } catch (e) {
@@ -5801,7 +5837,7 @@ const Privacy = {
   /** Redraws the current page in place (showPage would lose the open section or card). */
   refresh() {
     const y = window.scrollY;
-    const pages = { dashboard: Dashboard, transactions: Transactions, cards: Cards, calendar: Calendar, insights: Insights, inbox: Inbox, jars: Jars, settings: Settings };
+    const pages = { dashboard: Dashboard, transactions: Transactions, cards: Cards, calendar: Calendar, insights: Insights, inbox: Inbox, jars: Jars, taxes: Taxes, settings: Settings };
     pages[_currentPage]?.render();
     if (_currentPage === 'settings' && Settings.section === 'history') ActivityLog.render();
     Inbox.renderBanner();
@@ -6023,6 +6059,7 @@ const PAGE_TITLES = {
   settings: 'Settings',
   inbox: 'To review',
   jars: 'Jars',
+  taxes: 'Taxes',
 };
 
 /* Animated number counter — easeOutExpo */
@@ -6159,7 +6196,7 @@ const NavPill = {
   },
 };
 
-const PAGE_ORDER = ['dashboard','transactions','cards','calendar','settings','insights','inbox','jars'];
+const PAGE_ORDER = ['dashboard','transactions','cards','calendar','settings','insights','inbox','jars','taxes'];
 let _currentPage = 'dashboard';
 
 function showPage(name) {
@@ -6183,7 +6220,7 @@ function showPage(name) {
   // Update nav active state — settings/insights both light up the "More" button
   document.querySelectorAll('.nav-item').forEach(n => {
     if (n.id === 'nav-more-btn') {
-      n.classList.toggle('active', name === 'settings' || name === 'insights' || name === 'inbox' || name === 'jars');
+      n.classList.toggle('active', name === 'settings' || name === 'insights' || name === 'inbox' || name === 'jars' || name === 'taxes');
     } else {
       n.classList.toggle('active', n.dataset.page === name);
     }
@@ -6206,6 +6243,7 @@ function showPage(name) {
   if (name === 'insights') Insights.render();
   if (name === 'inbox') Inbox.render();
   if (name === 'jars') { if (prevIdx !== nextIdx) Jars.detailId = null; Jars.render(); } // Jars hook
+  if (name === 'taxes') Taxes.open(); // Taxes hook
 }
 
 /* ============================================
@@ -12583,6 +12621,739 @@ document.addEventListener('click', e => {
 /* ============ end JARS ============ */
 
 /* ============================================
+   TAXES — yearly tax organizer (self-contained feature)
+   To remove: delete this block, the "TAXES" CSS block, #page-taxes, the Taxes row
+   in the More drawer, and the lines marked "Taxes hook". Tables: supabase/taxes.sql.
+   - Typed by hand first: an entry can be one amount or the total of a period.
+     "Add from Finance" copies transactions into it; it never changes a transaction.
+   - It organizes numbers for the accountant. It does not calculate the tax.
+   ============================================ */
+const Taxes = {
+  FIRST_YEAR: 2026,
+  // IRS standard mileage rate for business, by the day it starts. Add the new one every January.
+  RATES: [['2025-01-01', 0.70], ['2026-01-01', 0.725], ['2026-07-01', 0.76], ['2027-01-01', 0.765]],
+  RATES_UNTIL: 2027,
+  KINDS: {
+    w2:       { label: 'W-2 job', icon: 'bag', color: '#3b82f6', types: ['income'], form: 'W-2', hint: 'Regular job with taxes taken from the paycheck' },
+    delivery: { label: 'Delivery', icon: 'car', color: '#f97316', types: ['income', 'expense'], form: '1099-NEC', hint: 'Amazon Flex, DoorDash, Uber Eats…',
+                cats: ['Phone & internet', 'Tolls & parking', 'Supplies', 'App fees', 'Other'], trip: 'Deliveries' },
+    shop:     { label: 'Shop', icon: 'shop', color: '#14b8a6', types: ['income', 'expense', 'inventory', 'stock'], form: '1099-K', hint: 'Things you buy and resell',
+                cats: ['Platform & card fees', 'Shipping', 'Packaging & supplies', 'Phone & internet', 'Software', 'Other'], trip: 'Sourcing' },
+    content:  { label: 'YouTube & content', icon: 'play', color: '#ef4444', types: ['income', 'expense'], form: '1099-MISC', hint: 'Ads, sponsorships, partnerships',
+                cats: ['Equipment', 'Software', 'Phone & internet', 'Props & supplies', 'Contractors', 'Other'], trip: 'Filming' },
+    other:    { label: 'Other 1099', icon: 'doc', color: '#8b5cf6', types: ['income', 'expense'], form: '1099-NEC', hint: 'Any other work without a W-2',
+                cats: ['Equipment', 'Software', 'Phone & internet', 'Supplies', 'Fees', 'Other'], trip: 'Work trip' },
+  },
+  HOUSE: 'house',
+  HOUSE_TYPES: ['deduction', 'estimated'],
+  TYPES: { income: 'Income', expense: 'Expense', inventory: 'Stock bought', stock: 'Unsold stock on Dec 31', deduction: 'Possible deduction', estimated: 'Estimated tax paid' },
+  HOUSE_CATS: {
+    deduction: ['Charity', 'Medical', 'Health insurance', 'Student loan interest', 'Tax preparation', 'Other'],
+    estimated: ['Federal', 'State'],
+  },
+  FORMS: ['W-2', '1099-NEC', '1099-MISC', '1099-K', '1099-INT', '1099-G', '1095-A', 'Tax return', 'Other'],
+  DOC_STATUS: { waiting: 'Waiting', received: 'Received', not_coming: 'Not coming' },
+  ICONS: {
+    bag: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18"/>',
+    car: '<path d="M5 17H3v-5l2-5h12l3 5h1v5h-2M9 17h6"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
+    shop: '<path d="M4 10v10h16V10M3 4h18l1 6H2zM9 20v-6h6v6"/>',
+    play: '<rect x="2" y="5" width="20" height="14" rx="4"/><path d="M10 9l5 3-5 3z"/>',
+    doc: '<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h6"/>',
+    heart: '<path d="M12 20s-8-5-8-11a4.500 4.500 0 018-2.800A4.500 4.500 0 0120 9c0 6-8 11-8 11z"/>',
+    cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    check: '<path d="M5 12l5 5 9-10"/>', plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
+    box: '<path d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8"/>',
+  },
+
+  year: null,
+  view: 'home',      // home | source | miles | house | docs | pick | report
+  arg: null,         // source id of the source view
+  missing: false,    // the tables are not in the database yet
+  pick: { type: 'expense', search: '', ids: new Set() },
+  last: {},          // last choices in the entry form, to add several in a row
+
+  // ── Data ───────────────────────────────────────────────────────────────────
+  get d() { return State.taxes || (State.taxes = { sources: [], entries: [], miles: [], docs: [] }); },
+  async _all(table) {
+    const out = [];
+    for (let from = 0; ; from += 1000) {
+      const { data, error } = await db.from(table).select('*').order('created_at').order('id').range(from, from + 999);
+      if (error) throw error;
+      out.push(...data);
+      if (data.length < 1000) return out;
+    }
+  },
+  async load() {
+    if (!db) return;
+    try {
+      const [sources, entries, miles, docs] = await Promise.all(['tax_sources', 'tax_entries', 'tax_miles', 'tax_docs'].map(t => this._all(t)));
+      State.taxes = { sources, entries, miles, docs };
+      this.missing = false;
+    } catch (e) {
+      this.missing = ['42P01', 'PGRST205'].includes(e.code);
+      console.warn('Taxes load failed:', e.message);
+    }
+  },
+  /** Opening the page reads again: the other person may have added something. */
+  async open() {
+    this.year = this.year || this.defaultYear();
+    this.view = 'home';
+    this.render();
+    await this.load();
+    Data.saveCache();
+    if (_currentPage === 'taxes') this.render();
+  },
+  async save(list, row, id = null) {
+    const table = db.from('tax_' + list);
+    const { data, error } = await (id
+      ? table.update({ ...row, updated_at: new Date().toISOString() }).eq('id', id)
+      : table.insert([{ ...row, created_by: Auth.getSession()?.userId }])).select().single();
+    if (error) throw error;
+    const i = this.d[list].findIndex(x => x.id === data.id);
+    if (i >= 0) this.d[list][i] = data; else this.d[list].push(data);
+    Data.saveCache();
+    return data;
+  },
+  async remove(list, id) {
+    const { error } = await db.from('tax_' + list).delete().eq('id', id);
+    if (error) throw error;
+    this.d[list] = this.d[list].filter(x => x.id !== id);
+    Data.saveCache();
+  },
+
+  // ── Numbers (everything adds up in cents) ──────────────────────────────────
+  cents: v => Math.round((Number(v) || 0) * 100),
+  sum(rows, fn) { return rows.reduce((a, r) => a + fn(r), 0); },
+  money: c => App.formatCurrency(c / 100),
+  moneyReal: c => App.formatCurrencyReal(c / 100),
+  /** January to April is tax season: open on the year being filed */
+  defaultYear() {
+    const [y, m] = localToday().split('-').map(Number);
+    return Math.max(this.FIRST_YEAR, m <= 4 ? y - 1 : y);
+  },
+  years() {
+    const ys = new Set([this.year, ...this.d.entries.map(e => e.tax_year), ...this.d.docs.map(x => x.tax_year), ...this.d.miles.map(m => +m.date.slice(0, 4))]);
+    for (let y = this.FIRST_YEAR; y <= Math.max(this.FIRST_YEAR, +localToday().slice(0, 4)); y++) ys.add(y);
+    return [...ys].sort();
+  },
+  source(id) { return this.d.sources.find(s => s.id === id); },
+  /** What counts: the whole amount, or the business share of it */
+  counted(e) { return Math.round(this.cents(e.amount) * (e.type === 'expense' ? Number(e.business_pct) : 100) / 100); },
+  entries(sourceId, type) {
+    return this.d.entries.filter(e => e.tax_year === this.year && (e.source_id || null) === sourceId && (!type || e.type === type))
+      .sort((a, b) => b.date.localeCompare(a.date));
+  },
+  miles(sourceId = null) {
+    return this.d.miles.filter(m => +m.date.slice(0, 4) === this.year && (!sourceId || m.source_id === sourceId))
+      .sort((a, b) => b.date.localeCompare(a.date));
+  },
+  rate(date) { return this.RATES.filter(([from]) => from <= date).pop()?.[1] ?? this.RATES[0][1]; },
+  /** [{ rate, miles, value }]: miles are added up per rate and only then rounded to cents */
+  mileGroups(rows) {
+    const by = new Map();
+    rows.forEach(m => { const r = this.rate(m.date); by.set(r, (by.get(r) || 0) + Math.round(Number(m.miles) * 10)); });
+    return [...by].sort((a, b) => a[0] - b[0]).map(([rate, tenths]) => ({ rate, miles: tenths / 10, value: Math.round(tenths * rate * 10) }));
+  },
+  docs(sourceId) { return this.d.docs.filter(x => x.tax_year === this.year && (sourceId === undefined || x.source_id === sourceId)); },
+  totals(s) {
+    const t = type => this.sum(this.entries(s.id, type), e => this.counted(e));
+    const groups = this.mileGroups(this.miles(s.id));
+    const forms = this.docs(s.id).filter(x => x.status === 'received' && x.amount != null);
+    const r = {
+      income: t('income'), expense: t('expense'), inventory: t('inventory'), stock: t('stock'), groups,
+      miles: this.sum(groups, g => Math.round(g.miles * 10)) / 10, mileValue: this.sum(groups, g => g.value),
+      hasForm: forms.length > 0, form: this.sum(forms, x => this.cents(x.amount)), withheld: this.sum(forms, x => this.cents(x.withheld)),
+    };
+    r.net = r.income - r.expense - r.mileValue;
+    return r;
+  },
+  /** Sources to show: active ones, plus old ones that have something in this year */
+  visible() {
+    return this.d.sources.filter(s => s.is_active || this.entries(s.id).length || this.miles(s.id).length || this.docs(s.id).length)
+      .sort((a, b) => (a.kind === 'w2' ? 0 : 1) - (b.kind === 'w2' ? 0 : 1) || a.name.localeCompare(b.name));
+  },
+  /** Next estimated payment of this year, or null when all four dates are gone */
+  nextEstimated() {
+    const y = this.year, today = localToday();
+    return [['Q1', `${y}-04-15`], ['Q2', `${y}-06-15`], ['Q3', `${y}-09-15`], ['Q4', `${y + 1}-01-15`]].find(([, d]) => d >= today) || null;
+  },
+  day(date, withYear = false) {
+    return `${MONTH_NAMES[+date.slice(5, 7) - 1].slice(0, 3)} ${+date.slice(8, 10)}${withYear ? ', ' + date.slice(0, 4) : ''}`;
+  },
+  num: n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 1 }),
+  who: o => (o === 'pv' ? 'PV' : 'Gigi'),
+
+  // ── Finance transactions ───────────────────────────────────────────────────
+  /** A purchase minus what was refunded */
+  txCents(t) { return this.cents(t.amount) - this.sum(State.transactions.filter(r => r.is_refund && r.original_tx_id === t.id), r => this.cents(r.amount)); },
+  /** Transactions of the year that can still be added */
+  available() {
+    const used = new Set(this.d.entries.map(e => e.transaction_id).filter(Boolean));
+    const q = this.pick.search.trim().toLowerCase();
+    return State.transactions.filter(t => t.type === this.pick.type && t.date.startsWith(String(this.year))
+      && !t.is_transfer && !t.is_payment && !t.is_adjustment && !t.is_refund && !used.has(t.id)
+      && (!q || `${t.description || ''} ${categoryPath(t.category_id) || ''} ${t.amount}`.toLowerCase().includes(q))
+      && this.txCents(t) > 0).sort((a, b) => b.date.localeCompare(a.date));
+  },
+
+  // ── Pages ──────────────────────────────────────────────────────────────────
+  go(view, arg = null) { this.view = view; this.arg = arg; this.render(); window.scrollTo(0, 0); },
+  back() { this.go('home'); },
+  row({ icon, color, title, sub = '', warn = '', val = '', act, id = '' }) {
+    return `<button class="more-row" data-tax="${act}" data-id="${id}">
+      ${icon ? `<span class="more-tile" style="--c:${color}">${this.svg(icon)}</span>` : ''}
+      <span class="tax-text"><b>${escapeHtml(title)}</b>${sub ? `<small>${escapeHtml(sub)}</small>` : ''}${warn ? `<small class="warn">${escapeHtml(warn)}</small>` : ''}</span>
+      <span class="tax-val">${val}</span>
+      <svg class="more-chev" viewBox="0 0 24 24" fill="none"><path d="M9 18l6-6-6-6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>`;
+  },
+  svg(k) { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${this.ICONS[k]}</svg>`; },
+  group(label, rows) { return rows.length ? `<div class="more-group-label">${label}</div><div class="more-group settings-group">${rows.join('')}</div>` : ''; },
+  btn(label, act, id = '', primary = false) { return `<button class="btn ${primary ? 'btn-primary' : 'btn-secondary'}" data-tax="${act}" data-id="${id}">${label}</button>`; },
+  line(l, r, total = false) { return `<div class="tax-line${total ? ' total' : ''}"><span>${l}</span><span>${r}</span></div>`; },
+
+  render() {
+    const el = document.getElementById('taxes-page-content');
+    if (!el) return;
+    this.year = this.year || this.defaultYear();
+    if (this.view === 'source' && !this.source(this.arg)) this.view = 'home';
+    const titles = { source: this.source(this.arg)?.name, miles: 'Mileage', house: 'Deductions', docs: 'Documents', pick: 'From Finance', report: 'Report' };
+    document.getElementById('header-title').textContent = titles[this.view] || 'Taxes';
+    document.getElementById('header-back').classList.toggle('hidden', this.view === 'home');
+    el.innerHTML = this.missing
+      ? `<div class="empty-state"><div class="empty-state-title">One step left</div><p class="empty-state-text">Run supabase/taxes.sql in the Supabase SQL Editor, then open this page again.</p></div>`
+      : this['html_' + this.view]();
+  },
+
+  html_home() {
+    const years = `<div class="cards-owner-tabs">${this.years().map(y => `<button class="cards-owner-tab ${y === this.year ? 'active' : ''}" data-tax="year" data-id="${y}">${y}</button>`).join('')}</div>`;
+    if (!this.d.sources.length) return years + this.html_start();
+    const docs = this.docs(), got = docs.filter(x => x.status !== 'waiting').length;
+    const miles = this.mileGroups(this.miles());
+    const people = ['pv', 'gigi'].map(o => this.group(this.who(o), this.visible().filter(s => s.owner === o).map(s => {
+      const k = this.KINDS[s.kind], t = this.totals(s);
+      const w2 = s.kind === 'w2';
+      return this.row({
+        icon: k.icon, color: k.color, title: s.name, act: 'source', id: s.id,
+        sub: w2 ? (t.hasForm ? 'Wages on the W-2' : 'Paychecks, after taxes') : `In ${this.money(t.income)} · Out ${this.money(t.expense + t.mileValue)}`,
+        val: this.money(w2 ? (t.hasForm ? t.form : t.income) : t.net),
+      });
+    }))).join('');
+    const ded = this.sum(this.entries(null, 'deduction'), e => this.counted(e));
+    const est = this.sum(this.entries(null, 'estimated'), e => this.counted(e));
+    const next = this.nextEstimated();
+    return years + `
+      <div class="card tax-hero">
+        <div class="card-title" style="margin-bottom:var(--space-2);">${this.year} report</div>
+        ${this.line('Documents', docs.length ? `${got} of ${docs.length}` : 'No list yet')}
+        ${next ? this.line(`Estimated tax ${next[0]}`, `Due ${this.day(next[1], true)}`) : ''}
+        <div class="tax-btns">${this.btn('+ Entry', 'entry-new')}${this.btn('+ Trip', 'trip-new')}</div>
+        <div class="tax-btns" style="margin-top:var(--space-2);">${this.btn('Add from Finance', 'pick')}${this.btn('Report', 'report', '', true)}</div>
+      </div>`
+      + people
+      + this.group('Both', [
+        this.row({ icon: 'car', color: '#f97316', title: 'Mileage', sub: `${this.num(this.sum(miles, g => g.miles))} miles`, val: this.money(this.sum(miles, g => g.value)), act: 'miles' }),
+        this.row({ icon: 'heart', color: '#ec4899', title: 'Deductions', sub: 'Charity, medical…', val: this.money(ded), act: 'house' }),
+        this.row({ icon: 'cal', color: '#a855f7', title: 'Estimated taxes', sub: 'Paid during the year', val: this.money(est), act: 'house' }),
+        this.row({ icon: 'doc', color: '#3b82f6', title: 'Documents', sub: 'W-2, 1099…', val: docs.length ? `${got} / ${docs.length}` : '', act: 'docs' }),
+      ])
+      + `<div class="tax-btns">${this.btn('+ Job or business', 'source-new')}</div>
+      <p class="tax-note">This organizes the numbers for the accountant. It doesn't calculate the tax.</p>`;
+  },
+  html_start() {
+    return `<div class="card tax-hero"><div class="section-title">Where does your money come from?</div>
+      <p class="tax-note" style="margin:6px 0 0;">Add each job and business once, with its owner. They stay for the next years.</p></div>`
+      + this.group('Add', Object.entries(this.KINDS).map(([id, k]) => this.row({ icon: k.icon, color: k.color, title: k.label, sub: k.hint, act: 'source-new', id })));
+  },
+  entryRow(e) {
+    const t = e.transaction_id && State.transactions.find(x => x.id === e.transaction_id);
+    const changed = t && this.txCents(t) !== this.cents(e.amount);
+    const part = e.type === 'expense' && Number(e.business_pct) < 100 ? ` · ${this.num(e.business_pct)}% of ${this.money(this.cents(e.amount))}` : '';
+    return this.row({
+      title: e.description || e.category || this.TYPES[e.type], act: 'entry', id: e.id,
+      sub: [this.day(e.date, +e.date.slice(0, 4) !== this.year), e.description && e.category].filter(Boolean).join(' · ') + part,
+      warn: changed ? `Changed in Finance: now ${this.money(this.txCents(t))}` : '',
+      val: this.money(this.counted(e)),
+    });
+  },
+  tripRow(m) {
+    return this.row({
+      title: m.purpose || 'Trip', act: 'trip', id: m.id, sub: `${this.day(m.date)} · ${this.source(m.source_id)?.name || ''}`,
+      val: `${this.num(m.miles)} mi`,
+    });
+  },
+  html_source() {
+    const s = this.source(this.arg), t = this.totals(s), w2 = s.kind === 'w2', m = c => this.money(c);
+    const hero = w2 ? `
+        <div class="card-title">${t.hasForm ? 'Wages on the W-2' : 'Paychecks'} · ${this.year}</div>
+        <div class="card-value">${m(t.hasForm ? t.form : t.income)}</div>
+        ${t.hasForm ? this.line('Federal tax withheld', m(t.withheld)) + this.line('Paychecks entered', m(t.income)) : ''}
+        <p class="tax-note" style="margin:8px 0 0;">The accountant uses the W-2. Paychecks are optional, only to compare.</p>` : `
+        <div class="card-title">Income minus expenses · ${this.year}</div>
+        <div class="card-value">${m(t.net)}</div>
+        ${this.line('Income', m(t.income))}${this.line('Expenses', '−' + m(t.expense))}
+        ${t.groups.map(g => this.line(`${this.num(g.miles)} miles × ${(g.rate * 100).toFixed(1)}¢`, '−' + m(g.value))).join('')}
+        ${s.kind === 'shop' ? `${this.line('Stock bought', m(t.inventory))}${this.line('Unsold on Dec 31', m(t.stock))}
+          <p class="tax-note" style="margin:8px 0 0;">Stock is not subtracted above. The accountant decides how much of it counts this year.</p>` : ''}
+        ${t.hasForm ? this.line('On the 1099 forms', m(t.form)) : ''}
+        ${t.hasForm && t.form > t.income ? `<p class="tax-note warn" style="margin:8px 0 0;">The forms show ${m(t.form - t.income)} more than the income entered here. Something may be missing.</p>` : ''}`;
+    return `<div class="card tax-hero">${hero}
+        <div class="tax-btns">${this.btn('+ Entry', 'entry-new', s.id)}${w2 ? '' : this.btn('+ Trip', 'trip-new', s.id)}${this.btn('Edit', 'source-edit', s.id)}</div></div>`
+      + this.KINDS[s.kind].types.map(type => this.group(this.TYPES[type], this.entries(s.id, type).map(e => this.entryRow(e)))).join('')
+      + this.group('Trips', this.miles(s.id).map(x => this.tripRow(x)))
+      + (this.entries(s.id).length || this.miles(s.id).length ? '' : `<p class="tax-note">Nothing in ${this.year} yet. An entry can be a total, like "January to April".</p>`);
+  },
+  html_miles() {
+    const groups = this.mileGroups(this.miles());
+    return `<div class="card tax-hero"><div class="card-title">Mileage · ${this.year}</div>
+        <div class="card-value">${this.money(this.sum(groups, g => g.value))}</div>
+        ${groups.map(g => this.line(`${this.num(g.miles)} miles × ${(g.rate * 100).toFixed(1)}¢`, this.money(g.value))).join('')}
+        ${this.year > this.RATES_UNTIL ? `<p class="tax-note warn" style="margin:8px 0 0;">Using the ${this.RATES_UNTIL} rate: the ${this.year} one is not in the app yet.</p>` : ''}
+        <div class="tax-btns">${this.btn('+ Trip', 'trip-new', '', true)}</div></div>
+      <p class="tax-note">Going to and from a W-2 job doesn't count. This value already includes gas and repairs, so don't add those as expenses.</p>`
+      + this.group('Trips', this.miles().map(x => this.tripRow(x)));
+  },
+  html_house() {
+    const next = this.nextEstimated();
+    return this.HOUSE_TYPES.map(type => {
+      const rows = this.entries(null, type);
+      return `<div class="card tax-hero" style="margin-bottom:var(--space-3);"><div class="card-title">${type === 'estimated' ? 'Estimated taxes paid' : 'Possible deductions'} · ${this.year}</div>
+        <div class="card-value">${this.money(this.sum(rows, e => this.counted(e)))}</div>
+        ${type === 'estimated' && next ? this.line(`Next: ${next[0]}`, `Due ${this.day(next[1], true)}`) : ''}
+        <div class="tax-btns">${this.btn('+ Add', 'house-new', type)}</div>
+        ${rows.length ? `<div class="more-group settings-group" style="margin-top:var(--space-3);">${rows.map(e => this.entryRow(e)).join('')}</div>` : ''}</div>`;
+    }).join('') + `<p class="tax-note">Most families use the standard deduction, and then some of these change nothing. The accountant decides.</p>`;
+  },
+  html_docs() {
+    const rows = st => this.docs().filter(x => x.status === st).map(x => {
+      const s = this.source(x.source_id);
+      const title = [x.form, x.name || s?.name].filter(Boolean).join(' · ');
+      return this.row({
+        icon: st === 'received' ? 'check' : st === 'waiting' ? 'doc' : 'minus', color: st === 'received' ? '#16a34a' : '#8e8e93', title, act: 'doc', id: x.id,
+        sub: s ? this.who(s.owner) + (x.name ? ` · ${s.name}` : '') : '', val: x.amount != null ? this.money(this.cents(x.amount)) : '',
+      });
+    });
+    return `<div class="tax-btns" style="margin-top:0;">${this.btn('Suggest list', 'docs-suggest')}${this.btn('+ Document', 'doc-new', '', true)}</div>`
+      + this.group('Waiting', rows('waiting')) + this.group('Received', rows('received')) + this.group('Not coming', rows('not_coming'))
+      + `<p class="tax-note">A 1099 may never come when the total is small. The income still counts.</p>
+         <p class="tax-note">Only status and amounts are saved. Never write an SSN here.</p>`;
+  },
+  html_pick() {
+    return `<div class="cards-owner-tabs">${['expense', 'income'].map(t => `<button class="cards-owner-tab ${this.pick.type === t ? 'active' : ''}" data-tax="pick-type" data-id="${t}">${t === 'income' ? 'Income' : 'Expenses'}</button>`).join('')}</div>
+      <input class="form-input" id="tax-search" type="search" placeholder="Search ${this.year}" value="${escapeHtml(this.pick.search)}" autocomplete="off">
+      <div id="tax-pick-list">${this.pickList()}</div>`;
+  },
+  pickList() {
+    const MAX = 200, all = this.available();
+    const typed = new Set(this.d.entries.filter(e => !e.transaction_id).map(e => `${e.date}|${this.cents(e.amount)}`));
+    const n = this.pick.ids.size;
+    const bar = n ? `<div class="tax-bar">${this.btn(`Add ${n} to taxes`, 'pick-add', '', true)}</div>` : '';
+    if (!all.length) return `<p class="tax-note">Nothing to add here.</p>${bar}`;
+    return `<div class="more-group settings-group" style="margin-top:var(--space-3);">${all.slice(0, MAX).map(t => `
+        <button class="more-row" data-tax="pick-one" data-id="${t.id}" aria-pressed="${this.pick.ids.has(t.id)}">
+          <span class="tax-check">${this.svg('check')}</span>
+          <span class="tax-text"><b>${escapeHtml(t.description || 'No description')}</b><small>${this.day(t.date)}${t.category_id ? ' · ' + escapeHtml(categoryPath(t.category_id)) : ''}</small>
+            ${typed.has(`${t.date}|${this.txCents(t)}`) ? '<small class="warn">Maybe already added by hand</small>' : ''}</span>
+          <span class="tax-val">${this.money(this.txCents(t))}</span>
+        </button>`).join('')}</div>
+      ${all.length > MAX ? `<p class="tax-note">Showing ${MAX} of ${all.length}. Search to find the others.</p>` : ''}${bar}`;
+  },
+
+  // ── Forms ──────────────────────────────────────────────────────────────────
+  options(list, selected) { return list.map(([v, l]) => `<option value="${escapeHtml(v)}" ${v === selected ? 'selected' : ''}>${escapeHtml(l)}</option>`).join(''); },
+  field(label, html, help = '', id = '') { return `<div class="form-field" ${id ? `id="${id}"` : ''}><label class="form-label">${label}</label>${html}${help ? `<div class="form-help">${help}</div>` : ''}</div>`; },
+  sourceOptions(selected, businessOnly = false) {
+    return this.d.sources.filter(s => (s.is_active || s.id === selected) && (!businessOnly || s.kind !== 'w2')).map(s => [s.id, `${s.name} (${this.who(s.owner)})`]);
+  },
+  /** Opens a form with Save (and Delete when editing). onSave returns the message, or null when a field is wrong. */
+  form(title, html, { onSave, onDelete = null, saveLabel = 'Save' }) {
+    Modal.open(title, `${html}<div class="flex gap-3" style="margin-top:var(--space-5);">
+      ${onDelete ? '<button class="btn btn-danger" id="tax-delete">Delete</button>' : ''}<button class="btn btn-primary" id="tax-save">${saveLabel}</button></div>`);
+    const run = async (btn, label, fn) => {
+      if (btn.disabled) return;
+      btn.disabled = true;
+      btn.innerHTML = '<span class="loading"></span>';
+      try {
+        const msg = await fn();
+        if (msg) { Modal.close(); this.render(); toast(msg); return; }
+      } catch (e) { toast('Error: ' + e.message, 'error'); }
+      btn.disabled = false;
+      btn.textContent = label;
+    };
+    const save = document.getElementById('tax-save');
+    save.addEventListener('click', () => run(save, saveLabel, onSave));
+    const del = document.getElementById('tax-delete');
+    del?.addEventListener('click', async () => { if (await confirmDialog('Delete this? It cannot be undone.')) run(del, 'Delete', onDelete); });
+  },
+  bad(msg) { toast(msg, 'error'); return null; },
+
+  sourceForm(s, kind = 'w2') {
+    const k = s?.kind || (this.KINDS[kind] ? kind : 'w2');
+    this.form(s ? 'Edit' : 'New job or business', `
+      ${this.field('Type', `<select class="form-select" id="tax-kind">${this.options(Object.entries(this.KINDS).map(([v, x]) => [v, x.label]), k)}</select>`)}
+      ${this.field('Name', `<input class="form-input" id="tax-name" value="${escapeHtml(s?.name || '')}" placeholder="Name of the company, app or shop" autocomplete="off">`)}
+      ${this.field('Whose', ownerToggleHtml(s?.owner))}
+      ${s ? this.field('Status', `<select class="form-select" id="tax-active">${this.options([['1', 'Active'], ['0', 'Stopped']], s.is_active ? '1' : '0')}</select>`, 'A stopped one only shows in the years that have something in it.') : ''}`, {
+      onSave: async () => {
+        const row = { kind: fieldValue('tax-kind'), name: fieldValue('tax-name').trim(), owner: getSelectedOwner() };
+        if (!row.name) return this.bad('Please enter a name');
+        if (s) {
+          row.is_active = fieldValue('tax-active') === '1';
+          const allowed = this.KINDS[row.kind].types;
+          if (this.d.entries.some(e => e.source_id === s.id && !allowed.includes(e.type)) || (row.kind === 'w2' && this.d.miles.some(m => m.source_id === s.id))) {
+            return this.bad('It has entries that do not fit this type');
+          }
+        }
+        await this.save('sources', row, s?.id);
+        return 'Saved ✓';
+      },
+      onDelete: s && (async () => {
+        if (['entries', 'miles', 'docs'].some(l => this.d[l].some(x => x.source_id === s.id))) return this.bad('Delete its entries first, or set it to Stopped');
+        await this.remove('sources', s.id);
+        return 'Deleted';
+      }),
+    });
+    bindOwnerToggle();
+  },
+
+  /** The "what is it" part, shared by one entry and by "Add from Finance" */
+  whatHtml(v, only = null) {
+    return `${this.field('For', `<select class="form-select" id="tax-for"></select>`)}
+      ${this.field('What is it', `<select class="form-select" id="tax-type"></select>`)}
+      ${this.field('Category', `<select class="form-select" id="tax-cat"></select>`, '', 'tax-cat-field')}
+      ${this.field('% used for work', `<input class="form-input" id="tax-pct" type="text" inputmode="decimal" value="${Number(v.business_pct ?? 100)}">`, 'Use less than 100 when it is also personal, like your phone.', 'tax-pct-field')}`;
+  },
+  /** only: 'income' or 'expense' when it comes from a Finance transaction */
+  bindWhat(v, only = null) {
+    const $ = id => document.getElementById(id);
+    const fits = t => !only || (only === 'income') === (t === 'income');
+    const typesOf = src => (src === this.HOUSE ? this.HOUSE_TYPES : this.KINDS[this.source(src)?.kind]?.types || []).filter(fits);
+    const sources = [...this.sourceOptions(v.source_id), [this.HOUSE, 'Both (deductions, estimated tax)']].filter(([id]) => typesOf(id).length);
+    $('tax-for').innerHTML = this.options(sources, v.type && !v.source_id ? this.HOUSE : v.source_id);
+    const cats = () => {
+      const src = $('tax-for').value, type = $('tax-type').value;
+      const list = src === this.HOUSE ? this.HOUSE_CATS[type] : type === 'expense' ? [...this.KINDS[this.source(src).kind].cats] : [];
+      if (v.category && v.type === type && list.length && !list.includes(v.category)) list.push(v.category);
+      $('tax-cat').innerHTML = this.options(list.map(c => [c, c]), v.category);
+      $('tax-cat-field').style.display = list.length ? '' : 'none';
+      $('tax-pct-field').style.display = type === 'expense' ? '' : 'none';
+    };
+    const types = () => { $('tax-type').innerHTML = this.options(typesOf($('tax-for').value).map(t => [t, this.TYPES[t]]), v.type); cats(); };
+    $('tax-for').addEventListener('change', types);
+    $('tax-type').addEventListener('change', cats);
+    types();
+  },
+  readWhat() {
+    const src = fieldValue('tax-for'), type = fieldValue('tax-type');
+    const pct = type === 'expense' ? parseFloat(fieldValue('tax-pct').replace(',', '.')) : 100;
+    if (!src || !type) return this.bad('Add a job or business first');
+    if (!(pct > 0 && pct <= 100)) return this.bad('The % must be between 1 and 100');
+    const row = { source_id: src === this.HOUSE ? null : src, type, category: fieldValue('tax-cat') || null, business_pct: pct };
+    this.last = { source_id: row.source_id, type, category: row.category };
+    return row;
+  },
+
+  entryForm(e, preset = {}) {
+    const today = localToday();
+    const v = e || { ...this.last, ...preset, date: today.startsWith(String(this.year)) ? today : `${this.year}-12-31` };
+    this.form(e ? 'Edit entry' : 'New entry', `
+      <input class="amount-input" id="tax-amount" type="text" inputmode="decimal" placeholder="$0.00" value="${e ? formatAmountInput(e.amount) : ''}" autocomplete="off">
+      ${this.whatHtml(v)}
+      ${this.field('Date', `<input class="form-input" id="tax-date" type="date" value="${v.date}">`, 'For a total, use the last day of the period.')}
+      ${this.field('Description', `<input class="form-input" id="tax-desc" value="${escapeHtml(v.description || '')}" placeholder="Example: Sales, January to April" autocomplete="off">`)}`, {
+      onSave: async () => {
+        const input = document.getElementById('tax-amount');
+        evaluateCalcField(input);
+        const amount = parseFloat(input.value), date = fieldValue('tax-date');
+        if (!(amount > 0)) return this.bad('Please enter a valid amount');
+        if (!date) return this.bad('Please enter a date');
+        const what = this.readWhat();
+        if (!what) return null;
+        // The 4th estimated payment of a year is paid in the next January
+        const y = +date.slice(0, 4);
+        const tax_year = what.type === 'estimated' && date.slice(5, 7) === '01' ? y - 1 : y;
+        if (tax_year < 2020 || tax_year > 2100) return this.bad('Please check the date');
+        await this.save('entries', { ...what, amount, date, tax_year, description: fieldValue('tax-desc').trim() || null }, e?.id);
+        ActivityLog.record(e ? 'update' : 'create', 'tax entry', `${fieldValue('tax-desc').trim() || what.category || this.TYPES[what.type]} · ${App.formatCurrencyReal(amount)}`);
+        return tax_year === this.year ? 'Saved ✓' : `Saved in ${tax_year} ✓`;
+      },
+      onDelete: e && (async () => {
+        await this.remove('entries', e.id);
+        ActivityLog.record('delete', 'tax entry', `${e.description || e.category || this.TYPES[e.type]} · ${App.formatCurrencyReal(e.amount)}`);
+        return 'Deleted';
+      }),
+    });
+    this.bindWhat(v);
+    attachCurrencyMask(document.getElementById('tax-amount'));
+  },
+
+  pickForm() {
+    const txs = State.transactions.filter(t => this.pick.ids.has(t.id));
+    const v = this.last.type && (this.last.type === 'income') === (this.pick.type === 'income') ? this.last : { source_id: this.last.source_id };
+    this.form(`Add ${txs.length} to taxes`, `
+      ${this.line(`${txs.length} from Finance`, this.money(this.sum(txs, t => this.txCents(t))))}
+      <div style="height:var(--space-4);"></div>${this.whatHtml(v)}
+      <p class="form-help">The transactions in Finance stay as they are.</p>`, {
+      saveLabel: 'Add',
+      onSave: async () => {
+        const what = this.readWhat();
+        if (!what) return null;
+        const rows = txs.map(t => ({
+          ...what, amount: this.txCents(t) / 100, date: t.date, tax_year: +t.date.slice(0, 4), description: t.description || null,
+          transaction_id: t.id, created_by: Auth.getSession()?.userId,
+        }));
+        const { data, error } = await db.from('tax_entries').insert(rows).select();
+        if (error) throw error.code === '23505' ? new Error('one of them was already added. Open Taxes again.') : error;
+        this.d.entries.push(...data);
+        Data.saveCache();
+        this.pick.ids.clear();
+        ActivityLog.record('create', 'tax entry', `${rows.length} from Finance`);
+        return `${rows.length} added ✓`;
+      },
+    });
+    this.bindWhat(v, this.pick.type);
+  },
+
+  tripForm(m, sourceId = null) {
+    const sources = this.sourceOptions(m?.source_id, true);
+    if (!sources.length) return toast('Add a business first. W-2 commutes do not count.', 'error');
+    const isBusiness = id => sources.some(([v]) => v === id);
+    const sel = m?.source_id || [sourceId, this.last.trip].find(isBusiness) || sources[0][0];
+    const trip = id => this.KINDS[this.source(id).kind].trip;
+    this.form(m ? 'Edit trip' : 'New trip', `
+      ${this.field('For', `<select class="form-select" id="tax-for">${this.options(sources, sel)}</select>`)}
+      <div class="tax-two">
+        ${this.field('Miles', `<input class="form-input" id="tax-miles" type="text" inputmode="decimal" placeholder="0" value="${m ? Number(m.miles) : ''}" autocomplete="off">`)}
+        ${this.field('Date', `<input class="form-input" id="tax-date" type="date" value="${m?.date || localToday()}">`)}
+      </div>
+      ${this.field('Where and why', `<input class="form-input" id="tax-desc" value="${escapeHtml(m ? m.purpose || '' : trip(sel))}" autocomplete="off">`,
+        'Going and coming back. For a 2026 total, make one for January to June and another for July to December: the rate changed.')}`, {
+      onSave: async () => {
+        const miles = Math.round(parseFloat(fieldValue('tax-miles').replace(',', '.')) * 10) / 10, date = fieldValue('tax-date');
+        if (!(miles > 0)) return this.bad('Please enter the miles');
+        if (!date) return this.bad('Please enter a date');
+        const source_id = fieldValue('tax-for');
+        this.last.trip = source_id;
+        await this.save('miles', { source_id, miles, date, purpose: fieldValue('tax-desc').trim() || null }, m?.id);
+        return +date.slice(0, 4) === this.year ? 'Saved ✓' : `Saved in ${date.slice(0, 4)} ✓`;
+      },
+      onDelete: m && (async () => { await this.remove('miles', m.id); return 'Deleted'; }),
+    });
+    if (!m) {
+      const sel = document.getElementById('tax-for'), desc = document.getElementById('tax-desc');
+      let suggested = desc.value;
+      sel.addEventListener('change', () => { if (desc.value === suggested) desc.value = trip(sel.value); suggested = trip(sel.value); });
+    }
+  },
+
+  docForm(x) {
+    const num = (id, v) => `<input class="form-input" id="${id}" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00" value="${v ?? ''}">`;
+    const forms = x && !this.FORMS.includes(x.form) ? [...this.FORMS, x.form] : this.FORMS;
+    this.form(x ? 'Edit document' : 'New document', `
+      ${this.field('Form', `<select class="form-select" id="tax-form">${this.options(forms.map(f => [f, f]), x?.form)}</select>`)}
+      ${this.field('For', `<select class="form-select" id="tax-for">${this.options([['', 'Both'], ...this.sourceOptions(x?.source_id)], x?.source_id || '')}</select>`)}
+      ${this.field('From', `<input class="form-input" id="tax-name" value="${escapeHtml(x?.name || '')}" placeholder="Who sends it (optional)" autocomplete="off">`)}
+      ${this.field('Status', `<select class="form-select" id="tax-status">${this.options(Object.entries(this.DOC_STATUS), x?.status || 'waiting')}</select>`)}
+      <div class="tax-two">${this.field('Amount', num('tax-doc-amount', x?.amount), 'W-2: box 1')}${this.field('Tax withheld', num('tax-doc-withheld', x?.withheld), 'W-2: box 2')}</div>`, {
+      onSave: async () => {
+        const n = id => (fieldValue(id) === '' ? null : Number(fieldValue(id)));
+        const row = {
+          form: fieldValue('tax-form'), source_id: fieldValue('tax-for') || null, name: fieldValue('tax-name').trim() || null,
+          status: fieldValue('tax-status'), amount: n('tax-doc-amount'), withheld: n('tax-doc-withheld'),
+        };
+        if (row.amount < 0 || row.withheld < 0) return this.bad('Please enter a valid amount');
+        await this.save('docs', x ? row : { ...row, tax_year: this.year }, x?.id);
+        return 'Saved ✓';
+      },
+      onDelete: x && (async () => { await this.remove('docs', x.id); return 'Deleted'; }),
+    });
+  },
+  /** One document per active job or business that has none, plus last year's return */
+  async suggestDocs() {
+    const have = this.docs();
+    const rows = this.d.sources.filter(s => s.is_active && !have.some(x => x.source_id === s.id))
+      .map(s => ({ tax_year: this.year, source_id: s.id, form: this.KINDS[s.kind].form, name: null }));
+    if (!have.some(x => x.form === 'Tax return')) rows.push({ tax_year: this.year, source_id: null, form: 'Tax return', name: String(this.year - 1) });
+    if (!rows.length) return toast('The list is complete');
+    const { data, error } = await db.from('tax_docs').insert(rows.map(r => ({ ...r, created_by: Auth.getSession()?.userId }))).select();
+    if (error) return toast('Error: ' + error.message, 'error');
+    this.d.docs.push(...data);
+    Data.saveCache();
+    this.render();
+    toast(`${data.length} added ✓`);
+  },
+
+  // ── Report ─────────────────────────────────────────────────────────────────
+  /** [{ title, rows: [[label, value, isTotal]] }]. money: this.money on screen, this.moneyReal in the files. */
+  sections(money) {
+    const out = [], minus = c => (c ? '-' : '') + money(c);
+    ['pv', 'gigi'].forEach(o => this.visible().filter(s => s.owner === o).forEach(s => {
+      const t = this.totals(s), rows = [];
+      if (s.kind === 'w2') {
+        if (t.hasForm) rows.push(['Wages (W-2, box 1)', money(t.form)], ['Federal tax withheld (box 2)', money(t.withheld)]);
+        if (t.income || !t.hasForm) rows.push(['Paychecks received, after taxes', money(t.income)]);
+      } else {
+        rows.push(['Income', money(t.income)]);
+        const cats = new Map();
+        this.entries(s.id, 'expense').forEach(e => cats.set(e.category || 'Other', (cats.get(e.category || 'Other') || 0) + this.counted(e)));
+        [...cats].sort((a, b) => b[1] - a[1]).forEach(([c, v]) => rows.push([c, minus(v)]));
+        t.groups.forEach(g => rows.push([`Mileage: ${this.num(g.miles)} miles x $${g.rate.toFixed(3)}`, minus(g.value)]));
+        rows.push([s.kind === 'shop' ? 'Income minus expenses, before stock' : 'Income minus expenses', money(t.net), true]);
+        if (s.kind === 'shop') rows.push(['Stock bought in the year', money(t.inventory)], ['Unsold stock on Dec 31 (cost)', money(t.stock)]);
+        if (t.hasForm) rows.push(['Total on the 1099 forms received', money(t.form)]);
+      }
+      out.push({ title: `${this.who(o)} - ${s.name} (${this.KINDS[s.kind].label})`, rows });
+    }));
+    this.HOUSE_TYPES.forEach(type => {
+      const list = this.entries(null, type);
+      if (!list.length) return;
+      const cats = new Map();
+      list.forEach(e => cats.set(e.category || 'Other', (cats.get(e.category || 'Other') || 0) + this.counted(e)));
+      const rows = [...cats].map(([c, v]) => [c, money(v)]);
+      rows.push(['Total', money(this.sum(list, e => this.counted(e))), true]);
+      out.push({ title: type === 'estimated' ? 'Estimated taxes paid' : 'Possible deductions', rows });
+    });
+    const docs = this.docs();
+    if (docs.length) {
+      out.push({ title: 'Documents', rows: docs.map(x => {
+        const s = this.source(x.source_id);
+        return [[x.form, x.name, s && `${s.name} (${this.who(s.owner)})`].filter(Boolean).join(' - '), this.DOC_STATUS[x.status]];
+      }) });
+    }
+    return out;
+  },
+  html_report() {
+    const waiting = this.docs().filter(x => x.status === 'waiting').length;
+    return `${this.sections(c => this.money(c)).map(s => `<div class="card tax-hero" style="margin-bottom:var(--space-3);"><div style="font-weight:600;font-size:0.875rem;">${escapeHtml(s.title)}</div>
+        ${s.rows.map(([l, v, total]) => this.line(escapeHtml(l), escapeHtml(v), total)).join('')}</div>`).join('')}
+      ${waiting ? `<p class="tax-note warn">${waiting} document${waiting > 1 ? 's' : ''} still missing.</p>` : ''}
+      <div class="tax-btns">${this.btn('CSV', 'csv')}${this.btn('Share PDF', 'pdf', '', true)}</div>
+      <p class="tax-note">The PDF starts with this summary and then lists every entry and trip. The files show real amounts, even when amounts are hidden on the screen.</p>`;
+  },
+  /** Every entry and trip of the year, oldest first */
+  detail() {
+    const order = [...this.visible().filter(s => s.owner === 'pv'), ...this.visible().filter(s => s.owner === 'gigi')];
+    return [...order, null].flatMap(s => [
+      ...this.entries(s?.id || null).slice().reverse().map(e => ({ s, e })),
+      ...(s ? this.miles(s.id).slice().reverse().map(m => ({ s, m })) : []),
+    ]);
+  },
+  csv() {
+    // A leading = + - @ would run as a formula in Excel
+    const cell = v => { let s = String(v ?? ''); if (typeof v === 'string' && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+    const rows = [['Year', 'Person', 'Job or business', 'Kind', 'Type', 'Category', 'Date', 'Description', 'Amount', '% work', 'Counted amount', 'Miles', 'Rate per mile']];
+    this.detail().forEach(({ s, e, m }) => {
+      const head = [this.year, s ? this.who(s.owner) : 'Both', s?.name || '', s ? this.KINDS[s.kind].label : ''];
+      rows.push(e
+        ? [...head, this.TYPES[e.type], e.category, e.date, e.description, this.cents(e.amount) / 100, Number(e.business_pct), this.counted(e) / 100, '', '']
+        : [...head, 'Mileage', '', m.date, m.purpose, '', '', this.cents(Number(m.miles) * this.rate(m.date)) / 100, Number(m.miles), this.rate(m.date)]);
+    });
+    return new Blob(['\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n')], { type: 'text/csv' });
+  },
+  /** Small PDF writer (Letter, Helvetica): no library, and it works in the installed iPhone app */
+  pdf() {
+    const W = 612, H = 792, M = 48, pages = [];
+    const ctx = document.createElement('canvas').getContext('2d');
+    const width = (t, size, bold) => { ctx.font = `${bold ? 'bold ' : ''}100px Helvetica, Arial`; return ctx.measureText(t).width * size / 100; };
+    const clean = t => String(t ?? '').replace(/[–—−]/g, '-').replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/…/g, '...').replace(/[•·]/g, '-')
+      .replace(/[\r\n\t]+/g, ' ').normalize('NFC').replace(/[^\x20-\x7e\xa1-\xff]/gu, '?');
+    const fit = (t, max, size, bold) => { if (width(t, size, bold) <= max) return t; while (t && width(t + '...', size, bold) > max) t = t.slice(0, -1); return t + '...'; };
+    let y = 0;
+    const text = (x, t, size, bold) => pages[pages.length - 1].push(`BT /${bold ? 'F2' : 'F1'} ${size} Tf ${x.toFixed(2)} ${y.toFixed(2)} Td (${t.replace(/[\\()]/g, '\\$&')}) Tj ET`);
+    const space = h => { if (!pages.length || y - h < M) { pages.push([]); y = H - M; } y -= h; };
+    const row = (l, r, { size = 10, bold = false, gap = 15 } = {}) => {
+      space(gap);
+      const right = clean(r), rw = right ? width(right, size, bold) : 0;
+      text(M, fit(clean(l), W - 2 * M - rw - 14, size, bold), size, bold);
+      if (right) text(W - M - rw, right, size, bold);
+    };
+    const title = (t, need = 60) => {
+      if (y - need < M) { pages.push([]); y = H - M; } // keep a title with its first rows
+      space(26);
+      text(M, fit(clean(t), W - 2 * M, 11, true), 11, true);
+      pages[pages.length - 1].push(`0.8 G 0.5 w ${M} ${(y - 5).toFixed(2)} m ${W - M} ${(y - 5).toFixed(2)} l S`);
+      y -= 4;
+    };
+    row(`Tax summary ${this.year}`, '', { size: 18, bold: true, gap: 18 });
+    row(`PV and Gigi - Married filing jointly - Created ${this.day(localToday(), true)}`, '', { size: 9 });
+    row('Organized from our own records to help prepare the return. Not a tax calculation.', '', { size: 9, gap: 12 });
+    this.sections(c => this.moneyReal(c)).forEach(s => { title(s.title); s.rows.forEach(([l, v, b]) => row(l, v, { bold: !!b })); });
+    const list = this.detail();
+    if (list.length) {
+      pages.push([]); y = H - M;
+      row('All entries', '', { size: 14, bold: true, gap: 14 });
+      let last = null;
+      list.forEach(({ s, e, m }) => {
+        const head = `${s ? `${this.who(s.owner)} - ${s.name}` : 'Both'} - ${m ? 'Mileage' : this.TYPES[e.type]}`;
+        if (head !== last) { title(head, 45); last = head; }
+        if (m) row(`${m.date}   ${m.purpose || 'Trip'}`, `${this.num(m.miles)} mi x $${this.rate(m.date).toFixed(3)}`, { size: 9, gap: 13 });
+        else {
+          const part = e.type === 'expense' && Number(e.business_pct) < 100 ? ` (${this.num(e.business_pct)}% of ${App.formatCurrencyReal(e.amount)})` : '';
+          row(`${e.date}   ${[e.category, e.description].filter(Boolean).join(' - ') || this.TYPES[e.type]}${part}`, this.moneyReal(this.counted(e)), { size: 9, gap: 13 });
+        }
+      });
+    }
+    pages.forEach((p, i) => { const t = `Page ${i + 1} of ${pages.length}`; y = 26; p.push(`BT /F1 8 Tf ${(W - M - width(t, 8)).toFixed(2)} ${y} Td (${t}) Tj ET`); });
+    const font = f => `<< /Type /Font /Subtype /Type1 /BaseFont /${f} /Encoding /WinAnsiEncoding >>`;
+    const objs = ['<< /Type /Catalog /Pages 2 0 R >>', `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${5 + i * 2} 0 R`).join(' ')}] >>`, font('Helvetica'), font('Helvetica-Bold')];
+    pages.forEach((p, i) => {
+      const body = p.join('\n');
+      objs.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + i * 2} 0 R >>`,
+        `<< /Length ${body.length} >>\nstream\n${body}\nendstream`);
+    });
+    let pdf = '%PDF-1.4\n';
+    const at = objs.map((o, i) => { const pos = pdf.length; pdf += `${i + 1} 0 obj\n${o}\nendobj\n`; return pos; });
+    const xref = pdf.length;
+    pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${at.map(p => String(p).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+    return new Blob([Uint8Array.from(pdf, c => c.charCodeAt(0))], { type: 'application/pdf' }); // one byte per character: clean() keeps only Latin-1
+  },
+  async share(blob, name) {
+    const file = new File([blob], name, { type: blob.type });
+    if (navigator.canShare?.({ files: [file] })) {
+      try { await navigator.share({ files: [file] }); return; }
+      catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  },
+
+  // ── Clicks ─────────────────────────────────────────────────────────────────
+  act(name, id) {
+    const find = list => this.d[list].find(x => x.id === id);
+    const actions = {
+      year: () => { this.year = +id; this.pick.ids.clear(); this.render(); },
+      source: () => this.go('source', id),
+      miles: () => this.go('miles'), house: () => this.go('house'), docs: () => this.go('docs'), report: () => this.go('report'),
+      pick: () => { this.pick = { type: 'expense', search: '', ids: new Set() }; this.go('pick'); },
+      'pick-type': () => { this.pick.type = id; this.pick.ids.clear(); this.render(); },
+      'pick-one': () => { const s = this.pick.ids; s.has(id) ? s.delete(id) : s.add(id); this.drawPick(); },
+      'pick-add': () => this.pickForm(),
+      'source-new': () => this.sourceForm(null, id), 'source-edit': () => this.sourceForm(find('sources')),
+      'entry-new': () => this.entryForm(null, id ? { source_id: id, type: 'income' } : {}), entry: () => this.entryForm(find('entries')),
+      'house-new': () => this.entryForm(null, { source_id: null, type: id, ...(id === 'estimated' ? { category: 'Federal' } : {}) }),
+      'trip-new': () => this.tripForm(null, id), trip: () => this.tripForm(find('miles')),
+      'doc-new': () => this.docForm(null), doc: () => this.docForm(find('docs')), 'docs-suggest': () => this.suggestDocs(),
+      csv: () => this.share(this.csv(), `taxes-${this.year}.csv`), pdf: () => this.share(this.pdf(), `taxes-${this.year}.pdf`),
+    };
+    actions[name]?.();
+  },
+  drawPick() { document.getElementById('tax-pick-list').innerHTML = this.pickList(); },
+};
+document.getElementById('taxes-page-content').addEventListener('click', e => {
+  const b = e.target.closest('[data-tax]');
+  if (!b || b.disabled) return;
+  if (b.dataset.tax === 'docs-suggest') b.disabled = true; // a double tap would add the list twice
+  Taxes.act(b.dataset.tax, b.dataset.id);
+});
+document.getElementById('taxes-page-content').addEventListener('input', e => {
+  if (e.target.id === 'tax-search') { Taxes.pick.search = e.target.value; Taxes.drawPick(); }
+});
+/* ============ end TAXES ============ */
+
+/* ============================================
    UNTIL NEXT INCOME (Dashboard card)
    What has to be paid before the next recurring (or already entered) income lands,
    against what is in checking/cash today.
@@ -14068,7 +14839,7 @@ document.querySelectorAll('[data-fab-action]').forEach(btn => {
 document.querySelectorAll('[data-settings-open]').forEach(btn => {
   btn.addEventListener('click', () => Settings.open(btn.dataset.settingsOpen));
 });
-document.getElementById('header-back')?.addEventListener('click', () => Settings.open(null));
+document.getElementById('header-back')?.addEventListener('click', () => _currentPage === 'taxes' ? Taxes.back() : Settings.open(null)); // Taxes hook
 
 // History "Clear" button
 const historyClearBtn = document.getElementById('history-clear');

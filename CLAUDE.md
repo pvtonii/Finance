@@ -65,7 +65,7 @@ Sign-in and access (`supabase/auth.sql`, then `supabase/auth-close.sql`):
 
 ## Supabase tables
 
-`users`, `members`, `categories`, `accounts`, `cards`, `transactions`, `subscriptions`, `activity_log`, `budgets`, `inbox`, `jars`, `push_devices`, `push_config`
+`users`, `members`, `categories`, `accounts`, `cards`, `transactions`, `subscriptions`, `activity_log`, `budgets`, `inbox`, `jars`, `push_devices`, `push_config`, `tax_sources`, `tax_entries`, `tax_miles`, `tax_docs`
 
 ## Inbox (purchase alerts from Muse)
 
@@ -82,6 +82,17 @@ Sign-in and access (`supabase/auth.sql`, then `supabase/auth-close.sql`):
 - Recurring deposit: a `subscriptions` row with `jar_id` (Recurring → "To jar"). Confirm calls `Jars.deposit`, so it is a transfer, not spending. Closing the jar turns it off (`Jars.stopRecurring`); deleting the jar deletes it (cascade).
 - A jar can be deleted only when its deposits and returns cancel out in every account (`Jars.isSettled`). Deleting removes those `is_transfer` rows too; a "Bought it!" purchase stays as a normal expense.
 - Effects (Web Audio sounds, canvas fireworks) live in the same block. More → "Show Jars" (`finance_jars_enabled` in localStorage) hides the whole feature.
+
+## Taxes (yearly organizer for the accountant)
+
+- Self-contained `Taxes` object + a `TAXES` CSS block in `index.html`; other touch points are marked `Taxes hook`. Tables: `supabase/taxes.sql`. More → Taxes.
+- Manual first: an entry can be one amount or the total of a period (Finance only has part of 2026, and the shops live in other apps). "Add from Finance" copies transactions (`transaction_id`) and never changes them.
+- `tax_sources` = a W-2 job or a business, each with one owner. Deductions and estimated taxes belong to both, so `source_id` is null. Never put employer names in the code: the repo is public.
+- `tax_year` is stored because the 4th estimated payment is paid in the next January. Trips use the year of their date.
+- Mileage: `RATES` has the IRS rate by start date (2026 changed on July 1). Every January add the new one and raise `RATES_UNTIL`.
+- Shop stock (`inventory`, `stock`) is never subtracted: the accountant decides. The app does not calculate the tax.
+- The PDF is written by hand in `Taxes.pdf()` (no library); text must stay Latin-1 (`clean()`).
+- Never store SSNs or pictures of tax forms.
 
 ## Report (read-only data for Muse's monthly analysis)
 
