@@ -3882,6 +3882,9 @@ html { scroll-behavior: smooth; }
 .tax-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-3); }
 .tax-bar { position: sticky; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 5; margin-top: var(--space-3); }
 .tax-bar .btn { box-shadow: var(--shadow-lg); }
+.tax-no { padding: var(--space-3) var(--space-4); }
+.tax-no ul { margin: 0; padding-left: 18px; font-size: 0.8125rem; line-height: 1.5; color: var(--text-secondary); }
+.tax-no li + li { margin-top: 4px; }
 /* This page has its own add buttons; the floating "+" adds to Finance */
 body:has(#screen-app[data-page="taxes"]) .fab { display: none; }
 #screen-app[data-page="taxes"] .header-title-wrap { flex: 1; min-width: 0; }
@@ -3975,7 +3978,7 @@ body:has(#screen-app[data-page="taxes"]) .fab { display: none; }
       <h1 class="text-display" id="header-title">Finance</h1>
     </div>
     <div class="flex items-center gap-2">
-      <span class="header-version" style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v204.00</span>
+      <span class="header-version" style="font-size:0.625rem;color:var(--text-tertiary);letter-spacing:0.02em;">v205.00</span>
       <button class="theme-toggle" id="privacy-btn" aria-label="Hide amounts" title="Hide amounts">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <g class="eye-open"><path d="M2.06 12.35a1 1 0 010-.7 10.75 10.75 0 0119.88 0 1 1 0 010 .7 10.75 10.75 0 01-19.88 0"/><circle cx="12" cy="12" r="3"/></g>
@@ -4240,7 +4243,7 @@ body:has(#screen-app[data-page="taxes"]) .fab { display: none; }
           <p class="conn-footer-text">
             Only PV and Gigi can open this data. You stay signed in on this device until you sign out.
           </p>
-          <div class="app-version">Version 204.00 · Jan 2, 2027</div>
+          <div class="app-version">Version 205.00 · Jan 2, 2027</div>
         </div>
       </div>
     </section>
@@ -12638,21 +12641,91 @@ const Taxes = {
     delivery: { label: 'Delivery', icon: 'car', color: '#f97316', types: ['income', 'expense'], form: '1099-NEC', hint: 'Amazon Flex, DoorDash, Uber Eats…',
                 cats: ['Phone & internet', 'Tolls & parking', 'Supplies', 'App fees', 'Other'], trip: 'Deliveries' },
     shop:     { label: 'Shop', icon: 'shop', color: '#14b8a6', types: ['income', 'expense', 'inventory', 'stock'], form: '1099-K', hint: 'Things you buy and resell',
-                cats: ['Platform & card fees', 'Shipping', 'Packaging & supplies', 'Phone & internet', 'Software', 'Other'], trip: 'Sourcing' },
+                cats: ['Platform & card fees', 'Shipping', 'Packaging & supplies', 'Phone & internet', 'Software', 'Home office', 'Other'], trip: 'Sourcing' },
     content:  { label: 'YouTube & content', icon: 'play', color: '#ef4444', types: ['income', 'expense'], form: '1099-MISC', hint: 'Ads, sponsorships, partnerships',
-                cats: ['Equipment', 'Software', 'Phone & internet', 'Props & supplies', 'Contractors', 'Other'], trip: 'Filming' },
+                cats: ['Equipment', 'Software', 'Phone & internet', 'Props & supplies', 'Courses', 'Contractors', 'Home office', 'Other'], trip: 'Filming' },
     other:    { label: 'Other 1099', icon: 'doc', color: '#8b5cf6', types: ['income', 'expense'], form: '1099-NEC', hint: 'Any other work without a W-2',
-                cats: ['Equipment', 'Software', 'Phone & internet', 'Supplies', 'Fees', 'Other'], trip: 'Work trip' },
+                cats: ['Equipment', 'Software', 'Phone & internet', 'Supplies', 'Courses', 'Fees', 'Home office', 'Other'], trip: 'Work trip' },
   },
   HOUSE: 'house',
   HOUSE_TYPES: ['deduction', 'estimated'],
   TYPES: { income: 'Income', expense: 'Expense', inventory: 'Stock bought', stock: 'Unsold stock on Dec 31', deduction: 'Possible deduction', estimated: 'Estimated tax paid' },
   HOUSE_CATS: {
-    deduction: ['Charity', 'Medical', 'Health insurance', 'Student loan interest', 'Tax preparation', 'Other'],
+    deduction: ['Overtime', 'Tips', 'Charity', 'Medical', 'Health insurance', 'Retirement (IRA)', 'Student loan interest', 'Tax preparation', 'Other'],
     estimated: ['Federal', 'State'],
   },
   FORMS: ['W-2', '1099-NEC', '1099-MISC', '1099-K', '1099-INT', '1099-G', '1095-A', 'Tax return', 'Other'],
   DOC_STATUS: { waiting: 'Waiting', received: 'Received', not_coming: 'Not coming' },
+  /** What to fill in for each kind: must = needed for the return, can = may lower the tax, no = never add.
+      An item opens its form: doc (a form that arrives), trip, or an entry (type + cat). house = an entry of both.
+      shared: one stock can feed several shops of the same person, so it is entered once. */
+  GUIDE: {
+    w2: {
+      must: [{ doc: 'W-2', label: 'W-2 form', hint: 'Should arrive by early February. Copy box 1 (wages) and box 2 (federal tax).' }],
+      can: [{ house: 'Overtime', label: 'Overtime', hint: 'Only the extra half of the overtime pay: W-2 box 12, code TT' }],
+      no: ['Driving to and from this job', 'Lunch, clothes and uniforms', 'Health insurance already taken from the paycheck before taxes'],
+    },
+    delivery: {
+      must: [
+        { type: 'income', label: 'Income', hint: 'Everything the app paid in the year, even under $600' },
+        { trip: true, label: 'Miles', hint: 'Usually the biggest deduction. Total from the app or from your mileage tracker' },
+        { doc: '1099-NEC', label: '1099-NEC form', hint: 'If it never comes, mark it as Not coming' },
+      ],
+      can: [
+        { type: 'expense', cat: 'Phone & internet', label: 'Phone plan', hint: 'Only the % used for work' },
+        { type: 'expense', cat: 'Tolls & parking', label: 'Tolls and parking', hint: 'During deliveries. Not fines' },
+        { type: 'expense', cat: 'Supplies', label: 'Supplies', hint: 'Phone mount, charger, flashlight, bags, cart' },
+        { house: 'Tips', label: 'Customer tips', hint: 'Total of the year. The accountant checks if they qualify' },
+      ],
+      no: ['Gas, oil, tires, repairs, car insurance or car payment: the value per mile already covers them', 'Food during the route', 'Traffic and parking tickets'],
+    },
+    shop: {
+      must: [
+        { type: 'income', label: 'Sales', hint: 'Total before the platform takes its fees, even under $600' },
+        { type: 'inventory', shared: true, label: 'Stock bought', hint: 'What you paid for things to resell. Same stock in several shops? Enter it once' },
+        { type: 'stock', shared: true, label: 'Unsold stock on Dec 31', hint: 'What you paid for the things not sold yet. Enter it once' },
+      ],
+      can: [
+        { type: 'expense', cat: 'Platform & card fees', label: 'Platform fees', hint: 'Selling, payment and ad fees' },
+        { type: 'expense', cat: 'Shipping', label: 'Shipping', hint: 'Labels you paid for' },
+        { type: 'expense', cat: 'Packaging & supplies', label: 'Packaging', hint: 'Boxes, mailers, tape, labels, printer' },
+        { trip: true, label: 'Miles', hint: 'Thrift stores, suppliers and post office' },
+        { type: 'expense', cat: 'Phone & internet', label: 'Phone and internet', hint: 'Only the % used for work' },
+        { type: 'expense', cat: 'Software', label: 'Apps and subscriptions', hint: 'Listing, photo and shipping apps' },
+        { type: 'expense', cat: 'Home office', label: 'Space at home', hint: 'Only a space used just for work. Simple way: $5 per square foot, up to 300' },
+        { doc: '1099-K', label: '1099-K form', hint: 'Only comes above $20,000 and 200 sales. Without it, sales still count' },
+      ],
+      no: ['Stock as an expense: it has its own type', 'The same stock in two shops', 'Your own used things sold for less than you paid: not profit, tell the accountant', 'Gas and repairs: the miles already cover them'],
+    },
+    content: {
+      must: [
+        { type: 'income', label: 'Income', hint: 'Ads, sponsors and affiliates, even under $600' },
+        { doc: '1099-MISC', label: '1099 form', hint: 'If it never comes, mark it as Not coming' },
+      ],
+      can: [
+        { type: 'expense', cat: 'Equipment', label: 'Equipment', hint: 'Phone, camera, mic, lights. Only the % used for work' },
+        { type: 'expense', cat: 'Software', label: 'Apps and subscriptions', hint: 'Editing, music, storage, AI' },
+        { type: 'expense', cat: 'Phone & internet', label: 'Phone and internet', hint: 'Only the % used for work' },
+        { type: 'expense', cat: 'Props & supplies', label: 'Props and supplies', hint: 'Bought only for the videos' },
+        { type: 'expense', cat: 'Courses', label: 'Courses', hint: 'To get better at the work you already do' },
+        { trip: true, label: 'Miles', hint: 'Driving to film' },
+        { type: 'expense', cat: 'Home office', label: 'Space at home', hint: 'Only a space used just for work. Simple way: $5 per square foot, up to 300' },
+      ],
+      no: ['Rent and energy of the whole apartment', 'The same purchase in two jobs', 'Everyday clothes, food and personal trips'],
+    },
+  },
+  GUIDE_BOTH: {
+    must: [{ doc: 'Tax return', label: "Last year's tax return", hint: 'The accountant asks for it' }],
+    can: [
+      { doc: '1099-INT', label: 'Bank interest and bonuses', hint: 'This one is income: it counts even without the 1099-INT' },
+      { house: 'Charity', label: 'Donations in money', hint: 'From 2026, up to $2,000 together counts even with the standard deduction. Keep the receipt' },
+      { house: 'Retirement (IRA)', label: 'Traditional IRA', hint: 'Money put in until April 15 can count for the year before' },
+      { house: 'Student loan interest', label: 'Student loan interest', hint: 'The interest paid in the year' },
+      { house: 'Medical', label: 'Medical, dentist, glasses', hint: 'Only helps when the total is very high' },
+      { type: 'estimated', cat: 'Federal', label: 'Estimated tax paid', hint: 'Payments sent to the IRS during the year' },
+    ],
+    no: ['The tax you paid in April for the year before', 'Transfers between your own accounts', 'Credit card payments'],
+  },
   ICONS: {
     bag: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3M3 13h18"/>',
     car: '<path d="M5 17H3v-5l2-5h12l3 5h1v5h-2M9 17h6"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
@@ -12783,6 +12856,53 @@ const Taxes = {
   num: n => Number(n).toLocaleString('en-US', { maximumFractionDigits: 1 }),
   who: o => (o === 'pv' ? 'PV' : 'Gigi'),
 
+  // ── Guide ──────────────────────────────────────────────────────────────────
+  /** s = null is the part of both */
+  guide(s) { return s ? this.GUIDE[s.kind === 'other' ? 'content' : s.kind] : this.GUIDE_BOTH; },
+  /** A 1099 that is not from YouTube is normally a 1099-NEC */
+  guideForm(s, it) { return s && it.doc.startsWith('1099') ? this.KINDS[s.kind].form : it.doc; },
+  guideDoc(s, it) {
+    const docs = this.docs(s ? s.id : null).filter(x => s || x.form === it.doc);
+    return docs.find(x => x.status !== 'waiting') || docs[0];
+  },
+  guideEntries(s, it) {
+    if (it.house) return this.entries(null, 'deduction').filter(e => e.category === it.house && (!s || e.description === s.name));
+    const from = it.shared ? this.d.sources.filter(x => x.owner === s.owner && x.kind === s.kind) : [s];
+    return from.flatMap(x => this.entries(x?.id || null, it.type)).filter(e => !it.cat || e.category === it.cat);
+  },
+  isDone(s, it) {
+    if (it.doc) { const x = this.guideDoc(s, it); return !!x && x.status !== 'waiting'; }
+    return (it.trip ? this.miles(s.id) : this.guideEntries(s, it)).length > 0;
+  },
+  /** Everything needed this year: [{ s, it, i, done }] */
+  needed() {
+    return [...['pv', 'gigi'].flatMap(o => this.visible().filter(s => s.owner === o)), null]
+      .flatMap(s => this.guide(s).must.map((it, i) => ({ s, it, i, done: this.isDone(s, it) })));
+  },
+  guideRow(s, it, list, i) {
+    const done = this.isDone(s, it);
+    let val = '';
+    if (done && it.trip) val = `${this.num(this.totals(s).miles)} mi`;
+    else if (done && !it.doc) val = this.money(this.sum(this.guideEntries(s, it), e => this.counted(e)));
+    return this.row({
+      icon: done ? 'check' : 'plus', color: done ? '#16a34a' : list === 'must' ? '#f59e0b' : '#8e8e93',
+      title: it.label, sub: it.hint, val, act: 'fill', id: `${s?.id || ''}|${list}|${i}`,
+    });
+  },
+  guideHtml(s) {
+    const g = this.guide(s), rows = list => g[list].map((it, i) => this.guideRow(s, it, list, i));
+    return this.group('Must fill in', rows('must')) + this.group('Can add, if you have it', rows('can'))
+      + `<div class="more-group-label">Don't add</div><div class="card tax-no"><ul>${g.no.map(t => `<li>${t}</li>`).join('')}</ul></div>`;
+  },
+  /** Opens the right form, already filled in */
+  fill(id) {
+    const [sid, list, i] = id.split('|'), s = this.source(sid) || null, it = this.guide(s)[list][i];
+    if (it.doc) return this.docForm(this.guideDoc(s, it) || null, { form: this.guideForm(s, it), source_id: s?.id || null, name: it.doc === 'Tax return' ? String(this.year - 1) : null });
+    if (it.trip) return this.tripForm(null, s.id);
+    if (it.house) return this.entryForm(null, { source_id: null, type: 'deduction', category: it.house, description: s?.name || '' });
+    this.entryForm(null, { source_id: s?.id || null, type: it.type, category: it.cat || null });
+  },
+
   // ── Finance transactions ───────────────────────────────────────────────────
   /** A purchase minus what was refunded */
   txCents(t) { return this.cents(t.amount) - this.sum(State.transactions.filter(r => r.is_refund && r.original_tx_id === t.id), r => this.cents(r.amount)); },
@@ -12817,7 +12937,7 @@ const Taxes = {
     if (!el) return;
     this.year = this.year || this.defaultYear();
     if (this.view === 'source' && !this.source(this.arg)) this.view = 'home';
-    const titles = { source: this.source(this.arg)?.name, miles: 'Mileage', house: 'Deductions', docs: 'Documents', pick: 'From Finance', report: 'Report' };
+    const titles = { source: this.source(this.arg)?.name, miles: 'Mileage', house: 'Deductions', docs: 'Documents', todo: 'What to fill in', pick: 'From Finance', report: 'Report' };
     document.getElementById('header-title').textContent = titles[this.view] || 'Taxes';
     document.getElementById('header-back').classList.toggle('hidden', this.view === 'home');
     el.innerHTML = this.missing
@@ -12829,6 +12949,7 @@ const Taxes = {
     const years = `<div class="cards-owner-tabs">${this.years().map(y => `<button class="cards-owner-tab ${y === this.year ? 'active' : ''}" data-tax="year" data-id="${y}">${y}</button>`).join('')}</div>`;
     if (!this.d.sources.length) return years + this.html_start();
     const docs = this.docs(), got = docs.filter(x => x.status !== 'waiting').length;
+    const need = this.needed(), done = need.filter(x => x.done).length;
     const miles = this.mileGroups(this.miles());
     const people = ['pv', 'gigi'].map(o => this.group(this.who(o), this.visible().filter(s => s.owner === o).map(s => {
       const k = this.KINDS[s.kind], t = this.totals(s);
@@ -12847,18 +12968,33 @@ const Taxes = {
         <div class="card-title" style="margin-bottom:var(--space-2);">${this.year} report</div>
         ${this.line('Documents', docs.length ? `${got} of ${docs.length}` : 'No list yet')}
         ${next ? this.line(`Estimated tax ${next[0]}`, `Due ${this.day(next[1], true)}`) : ''}
-        <div class="tax-btns">${this.btn('+ Entry', 'entry-new')}${this.btn('+ Trip', 'trip-new')}</div>
-        <div class="tax-btns" style="margin-top:var(--space-2);">${this.btn('Add from Finance', 'pick')}${this.btn('Report', 'report', '', true)}</div>
+        <div class="tax-btns">${this.btn(`What to fill in · ${done} of ${need.length} done`, 'todo', '', true)}</div>
+        <div class="tax-btns" style="margin-top:var(--space-2);">${this.btn('+ Entry', 'entry-new')}${this.btn('+ Trip', 'trip-new')}</div>
+        <div class="tax-btns" style="margin-top:var(--space-2);">${this.btn('Add from Finance', 'pick')}${this.btn('Report', 'report')}</div>
       </div>`
       + people
       + this.group('Both', [
         this.row({ icon: 'car', color: '#f97316', title: 'Mileage', sub: `${this.num(this.sum(miles, g => g.miles))} miles`, val: this.money(this.sum(miles, g => g.value)), act: 'miles' }),
-        this.row({ icon: 'heart', color: '#ec4899', title: 'Deductions', sub: 'Charity, medical…', val: this.money(ded), act: 'house' }),
+        this.row({ icon: 'heart', color: '#ec4899', title: 'Deductions', sub: 'Overtime, charity…', val: this.money(ded), act: 'house' }),
         this.row({ icon: 'cal', color: '#a855f7', title: 'Estimated taxes', sub: 'Paid during the year', val: this.money(est), act: 'house' }),
         this.row({ icon: 'doc', color: '#3b82f6', title: 'Documents', sub: 'W-2, 1099…', val: docs.length ? `${got} / ${docs.length}` : '', act: 'docs' }),
       ])
       + `<div class="tax-btns">${this.btn('+ Job or business', 'source-new')}</div>
       <p class="tax-note">This organizes the numbers for the accountant. It doesn't calculate the tax.</p>`;
+  },
+  html_todo() {
+    const need = this.needed(), left = need.filter(x => !x.done);
+    const by = new Map();
+    left.forEach(x => by.set(x.s, [...(by.get(x.s) || []), x]));
+    return `<div class="card tax-hero"><div class="card-title">Must fill in · ${this.year}</div>
+        <div class="card-value">${need.length - left.length} of ${need.length}</div>
+        <p class="tax-note" style="margin:8px 0 0;">All income counts, even under $600 and without a 1099. One total for the year is enough. Tap a line to fill it in.</p></div>`
+      + (left.length ? '' : '<p class="tax-note">All done. Open Report to send it to the accountant.</p>')
+      + [...by].map(([s, rows]) => this.group(s ? `${escapeHtml(s.name)} · ${this.who(s.owner)}` : 'Both', [
+        ...rows.map(x => this.guideRow(s, x.it, 'must', x.i)),
+        this.row({ title: 'What can lower the tax', act: s ? 'source' : 'house', id: s?.id || '' }),
+      ])).join('')
+      + `<p class="tax-note">A general guide. The accountant decides what really counts.</p>`;
   },
   html_start() {
     return `<div class="card tax-hero"><div class="section-title">Where does your money come from?</div>
@@ -12899,6 +13035,7 @@ const Taxes = {
         ${t.hasForm && t.form > t.income ? `<p class="tax-note warn" style="margin:8px 0 0;">The forms show ${m(t.form - t.income)} more than the income entered here. Something may be missing.</p>` : ''}`;
     return `<div class="card tax-hero">${hero}
         <div class="tax-btns">${this.btn('+ Entry', 'entry-new', s.id)}${w2 ? '' : this.btn('+ Trip', 'trip-new', s.id)}${this.btn('Edit', 'source-edit', s.id)}</div></div>`
+      + this.guideHtml(s)
       + this.KINDS[s.kind].types.map(type => this.group(this.TYPES[type], this.entries(s.id, type).map(e => this.entryRow(e)))).join('')
       + this.group('Trips', this.miles(s.id).map(x => this.tripRow(x)))
       + (this.entries(s.id).length || this.miles(s.id).length ? '' : `<p class="tax-note">Nothing in ${this.year} yet. An entry can be a total, like "January to April".</p>`);
@@ -12922,7 +13059,7 @@ const Taxes = {
         ${type === 'estimated' && next ? this.line(`Next: ${next[0]}`, `Due ${this.day(next[1], true)}`) : ''}
         <div class="tax-btns">${this.btn('+ Add', 'house-new', type)}</div>
         ${rows.length ? `<div class="more-group settings-group" style="margin-top:var(--space-3);">${rows.map(e => this.entryRow(e)).join('')}</div>` : ''}</div>`;
-    }).join('') + `<p class="tax-note">Most families use the standard deduction, and then some of these change nothing. The accountant decides.</p>`;
+    }).join('') + this.guideHtml(null) + `<p class="tax-note">Most families use the standard deduction, and then some of these change nothing. The accountant decides.</p>`;
   },
   html_docs() {
     const rows = st => this.docs().filter(x => x.status === st).map(x => {
@@ -13124,7 +13261,7 @@ const Taxes = {
       ${this.field('For', `<select class="form-select" id="tax-for">${this.options(sources, sel)}</select>`)}
       <div class="tax-two">
         ${this.field('Miles', `<input class="form-input" id="tax-miles" type="text" inputmode="decimal" placeholder="0" value="${m ? Number(m.miles) : ''}" autocomplete="off">`)}
-        ${this.field('Date', `<input class="form-input" id="tax-date" type="date" value="${m?.date || localToday()}">`)}
+        ${this.field('Date', `<input class="form-input" id="tax-date" type="date" value="${m?.date || (localToday().startsWith(String(this.year)) ? localToday() : `${this.year}-12-31`)}">`)}
       </div>
       ${this.field('Where and why', `<input class="form-input" id="tax-desc" value="${escapeHtml(m ? m.purpose || '' : trip(sel))}" autocomplete="off">`,
         'Going and coming back. For a 2026 total, make one for January to June and another for July to December: the rate changed.')}`, {
@@ -13146,13 +13283,14 @@ const Taxes = {
     }
   },
 
-  docForm(x) {
+  docForm(x, preset = {}) {
+    const v = x || preset;
     const num = (id, v) => `<input class="form-input" id="${id}" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0.00" value="${v ?? ''}">`;
-    const forms = x && !this.FORMS.includes(x.form) ? [...this.FORMS, x.form] : this.FORMS;
+    const forms = v.form && !this.FORMS.includes(v.form) ? [...this.FORMS, v.form] : this.FORMS;
     this.form(x ? 'Edit document' : 'New document', `
-      ${this.field('Form', `<select class="form-select" id="tax-form">${this.options(forms.map(f => [f, f]), x?.form)}</select>`)}
-      ${this.field('For', `<select class="form-select" id="tax-for">${this.options([['', 'Both'], ...this.sourceOptions(x?.source_id)], x?.source_id || '')}</select>`)}
-      ${this.field('From', `<input class="form-input" id="tax-name" value="${escapeHtml(x?.name || '')}" placeholder="Who sends it (optional)" autocomplete="off">`)}
+      ${this.field('Form', `<select class="form-select" id="tax-form">${this.options(forms.map(f => [f, f]), v.form)}</select>`)}
+      ${this.field('For', `<select class="form-select" id="tax-for">${this.options([['', 'Both'], ...this.sourceOptions(v.source_id)], v.source_id || '')}</select>`)}
+      ${this.field('From', `<input class="form-input" id="tax-name" value="${escapeHtml(v.name || '')}" placeholder="Who sends it (optional)" autocomplete="off">`)}
       ${this.field('Status', `<select class="form-select" id="tax-status">${this.options(Object.entries(this.DOC_STATUS), x?.status || 'waiting')}</select>`)}
       <div class="tax-two">${this.field('Amount', num('tax-doc-amount', x?.amount), 'W-2: box 1')}${this.field('Tax withheld', num('tax-doc-withheld', x?.withheld), 'W-2: box 2')}</div>`, {
       onSave: async () => {
@@ -13326,7 +13464,7 @@ const Taxes = {
     const actions = {
       year: () => { this.year = +id; this.pick.ids.clear(); this.render(); },
       source: () => this.go('source', id),
-      miles: () => this.go('miles'), house: () => this.go('house'), docs: () => this.go('docs'), report: () => this.go('report'),
+      miles: () => this.go('miles'), house: () => this.go('house'), docs: () => this.go('docs'), report: () => this.go('report'), todo: () => this.go('todo'), fill: () => this.fill(id),
       pick: () => { this.pick = { type: 'expense', search: '', ids: new Set() }; this.go('pick'); },
       'pick-type': () => { this.pick.type = id; this.pick.ids.clear(); this.render(); },
       'pick-one': () => { const s = this.pick.ids; s.has(id) ? s.delete(id) : s.add(id); this.drawPick(); },

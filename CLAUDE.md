@@ -87,6 +87,7 @@ Sign-in and access (`supabase/auth.sql`, then `supabase/auth-close.sql`):
 
 - Self-contained `Taxes` object + a `TAXES` CSS block in `index.html`; other touch points are marked `Taxes hook`. Tables: `supabase/taxes.sql`. More → Taxes.
 - Manual first: an entry can be one amount or the total of a period (Finance only has part of 2026, and the shops live in other apps). "Add from Finance" copies transactions (`transaction_id`) and never changes them.
+- `GUIDE` / `GUIDE_BOTH`: what must, can and must not be filled in for each kind. "Done" is worked out from the data, nothing extra is stored. Rules checked on irs.gov in Jan 2027: review them every January.
 - `tax_sources` = a W-2 job or a business, each with one owner. Deductions and estimated taxes belong to both, so `source_id` is null. Never put employer names in the code: the repo is public.
 - `tax_year` is stored because the 4th estimated payment is paid in the next January. Trips use the year of their date.
 - Mileage: `RATES` has the IRS rate by start date (2026 changed on July 1). Every January add the new one and raise `RATES_UNTIL`.
